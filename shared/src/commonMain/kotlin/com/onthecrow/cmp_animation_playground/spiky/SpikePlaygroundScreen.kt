@@ -1,23 +1,36 @@
 package com.onthecrow.cmp_animation_playground.spiky
 
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /*
- * ЭКРАН-ПЕСОЧНИЦА: одна кнопка (AGSL Glow, 3 слоя). Крути значения ниже и пересобирай.
- * ----------------------------------------------------------------------------------
- * Общие параметры кнопки:
+ * ЭКРАН-ПЕСОЧНИЦА: две кнопки. Крути значения ниже и пересобирай.
+ * ==================================================================================
+ * Кнопка 1 — обычная (AGSL Glow). Общие параметры:
  */
 private val PlaygroundButtonColor = Color(0xFF15151F)   // цвет кнопки
 private const val PlaygroundPeakCount = 6               // плотность пиков (общая)
 private const val PlaygroundSharpness = 0.18f            // острота 0..1 (0 — округло, 1 — остро)
+private const val PlaygroundEffectIntensity = 1.0f       // интенсивность эффекта (glow) 0..1
 
 /*
  * Слои (количество слоёв = размер списка). У каждого слоя:
@@ -30,21 +43,77 @@ private val PlaygroundLayers = listOf(
     SpikeLayer(color = Color(0xFF7C4DFF), minPeakHeight = 0.05f, maxPeakHeight = 0.12f, rotationSpeed = 0.14f, alpha = 0.70f, pulseSpeed = 1.1f, pulsePhase = 4.2f),
 )
 
-/** Третий экран: одна большая кнопка по центру для экспериментов с параметрами. */
+/*
+ * ----------------------------------------------------------------------------------
+ * Кнопка 2 — морф (количество спайков плавно морфится min↔max, спайки появляются/исчезают
+ * на нулевой высоте). Интерполяторы (Easing, тот что внутри tween):
+ *   MorphCountEasing / MorphRotationEasing действуют и в шейдере, и в Canvas;
+ *   MorphSizeEasing — полноценно в Canvas, в шейдере размер сглаживается smoothstep.
+ */
+private val MorphButtonColor = Color(0xFF15151F)
+private const val MorphSharpness = 0.40f
+private val MorphSizeEasing: Easing = FastOutSlowInEasing
+private val MorphCountEasing: Easing = FastOutSlowInEasing
+private val MorphRotationEasing: Easing = LinearEasing
+private const val MorphEffectIntensity = 0.4f            // интенсивность эффекта (glow) 0..1 (1 = как было)
+
+/*
+ * Слои морфа. У каждого: color, minSpikes/maxSpikes (диапазон количества), maxPeakHeight,
+ * rotationSpeed, sizeSpeed (пульсация высоты), countSpeed (скорость морфа количества), alpha.
+ */
+private val MorphLayers = listOf(
+    SpikeMorphLayer(color = Color(0xFF4DD0E1), minSpikes = 5, maxSpikes = 7, maxPeakHeight = 0.2f, rotationSpeed = 0.20f, sizeSpeed = 1.3f, countSpeed = 0.10f, alpha = 0.80f),
+//    SpikeMorphLayer(color = Color(0xFFE040FB), minSpikes = 2, maxSpikes = 10, maxPeakHeight = 0.45f, rotationSpeed = -0.25f, sizeSpeed = 1.0f, countSpeed = 0.50f, alpha = 0.70f),
+    SpikeMorphLayer(color = Color(0xFF7C4DFF), minSpikes = 4, maxSpikes = 6, maxPeakHeight = 0.15f, rotationSpeed = 0.15f, sizeSpeed = 1.5f, countSpeed = 0.08f, alpha = 0.70f),
+)
+
+/** Третий экран: две кнопки по центру для экспериментов с параметрами. */
 @Composable
 fun SpikePlaygroundScreen(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.fillMaxSize().background(Color(0xFF07070C)),
-        contentAlignment = Alignment.Center,
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color(0xFF07070C))
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Spacer(Modifier.height(16.dp))
+        Label("SpikyButton")
         SpikyButton(
             buttonColor = PlaygroundButtonColor,
             layers = PlaygroundLayers,
             peakCount = PlaygroundPeakCount,
             sharpness = PlaygroundSharpness,
             effect = SpikeEffect.GLOW,
+            effectIntensity = PlaygroundEffectIntensity,
             onClick = {},
-            modifier = Modifier.fillMaxWidth(0.8f).aspectRatio(1f),
+            modifier = Modifier.fillMaxWidth(0.72f).aspectRatio(1f),
         )
+        Spacer(Modifier.height(24.dp))
+        Label("SpikyMorphButton")
+        SpikyMorphButton(
+            buttonColor = MorphButtonColor,
+            layers = MorphLayers,
+            sharpness = MorphSharpness,
+            effect = SpikeEffect.GLOW,
+            effectIntensity = MorphEffectIntensity,
+            sizeEasing = MorphSizeEasing,
+            countEasing = MorphCountEasing,
+            rotationEasing = MorphRotationEasing,
+            onClick = {},
+            modifier = Modifier.fillMaxWidth(0.72f).aspectRatio(1f),
+        )
+        Spacer(Modifier.height(24.dp))
     }
+}
+
+@Composable
+private fun Label(text: String) {
+    Text(
+        text = text,
+        color = Color(0xFF8A8AA0),
+        fontSize = 12.sp,
+        fontFamily = FontFamily.Monospace,
+        modifier = Modifier.padding(bottom = 6.dp),
+    )
 }

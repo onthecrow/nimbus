@@ -46,6 +46,7 @@ fun SpikyButton(
     peakCount: Int = 10,
     sharpness: Float = 0.35f,
     effect: SpikeEffect = SpikeEffect.GLOW,
+    effectIntensity: Float = 1f,
     onClick: () -> Unit = {},
     content: @Composable () -> Unit = {},
 ) {
@@ -89,6 +90,7 @@ fun SpikyButton(
                         setFloat("iPeakCount", peakCount.toFloat())
                         setFloat("iExpo", expo)
                         setFloat("iAngle", angleOffset)
+                        setFloat("iIntensity", effectIntensity.coerceIn(0f, 1f))
                         draw(this@Canvas, size.width, size.height)
                     }
                 }

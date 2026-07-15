@@ -22,6 +22,7 @@ uniform float iPeakH;
 uniform float iPeakCount;
 uniform float iExpo;
 uniform float iAngle;
+uniform float iIntensity;
 
 float spikeEdge(float ang) {
     float c = 0.5 + 0.5 * cos(iPeakCount * (ang - iAngle));
@@ -40,8 +41,9 @@ half4 main(float2 fragCoord) {
     float outside = max(0.0, rad - rEdge);
     float glow = exp(-outside / max(iButtonR * 0.33, 1.0));
     float pulse = 0.82 + 0.18 * sin(iTime * 2.0);
-    float a = clamp(cov + glow * 0.55 * pulse, 0.0, 1.0) * iAlpha;
-    half3 rgb = half3(iColor) * (0.85 + 0.75 * glow * pulse + 0.35 * cov);
+    float g = glow * pulse * iIntensity;
+    float a = clamp(cov + g * 0.55, 0.0, 1.0) * iAlpha;
+    half3 rgb = half3(iColor) * (0.85 + 0.75 * g + 0.35 * cov);
     return half4(rgb * a, a);
 }
 """
@@ -53,7 +55,7 @@ half4 main(float2 fragCoord) {
     float rad = length(uv);
     float ang = atan(uv.y, uv.x);
     float rEdge = spikeEdge(ang);
-    float bw = max(iButtonR * 0.30, 2.0);
+    float bw = max(iButtonR * 0.30 * iIntensity, 2.0);
     float cov = 1.0 - smoothstep(rEdge - bw, rEdge + bw, rad);
     float a = cov * cov * iAlpha * 0.95;
     half3 rgb = half3(iColor);
@@ -71,9 +73,9 @@ half4 main(float2 fragCoord) {
     float cov = 1.0 - smoothstep(rEdge - 2.0, rEdge + 2.0, rad);
     float hue = fract(ang / 6.2831853 + rad / max(iButtonR * 2.0, 1.0) - iTime * 0.08);
     half3 irid = 0.5 + 0.5 * cos(6.2831853 * (hue + half3(0.0, 0.33, 0.67)));
-    half3 rgb = mix(half3(iColor), irid, 0.6);
+    half3 rgb = mix(half3(iColor), irid, 0.6 * iIntensity);
     float rim = smoothstep(rEdge - iButtonR * 0.14, rEdge, rad) * cov;
-    rgb += half3(rim * 0.5);
+    rgb += half3(rim * 0.5 * iIntensity);
     float a = cov * iAlpha;
     return half4(rgb * a, a);
 }
