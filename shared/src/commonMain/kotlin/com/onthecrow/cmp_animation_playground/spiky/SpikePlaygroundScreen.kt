@@ -11,8 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -103,7 +106,26 @@ fun SpikePlaygroundScreen(modifier: Modifier = Modifier) {
             onClick = {},
             modifier = Modifier.fillMaxWidth(0.72f).aspectRatio(1f),
         )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(32.dp))
+        Label("Modifier.spikyMorphEffect (эффект за границами круга 120dp)")
+        Spacer(Modifier.height(56.dp))
+        Surface(
+            onClick = {},
+            shape = CircleShape,
+            color = MorphButtonColor,
+            modifier = Modifier
+                .size(120.dp)
+                .spikyMorphEffect(
+                    layers = MorphLayers,
+                    sharpness = MorphSharpness,
+                    effect = SpikeEffect.GLOW,
+                    effectIntensity = MorphEffectIntensity,
+                    sizeEasing = MorphSizeEasing,
+                    countEasing = MorphCountEasing,
+                    rotationEasing = MorphRotationEasing,
+                ),
+        ) {}
+        Spacer(Modifier.height(72.dp))
     }
 }
 
