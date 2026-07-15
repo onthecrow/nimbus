@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,9 +66,9 @@ private const val MorphEffectIntensity = 0.4f            // интенсивно
  * rotationSpeed, sizeSpeed (пульсация высоты), countSpeed (скорость морфа количества), alpha.
  */
 private val MorphLayers = listOf(
-    SpikeMorphLayer(color = Color(0xFF4DD0E1), minSpikes = 5, maxSpikes = 7, maxPeakHeight = 0.2f, rotationSpeed = 0.20f, sizeSpeed = 1.3f, countSpeed = 0.10f, alpha = 0.80f),
+    SpikeMorphLayer(color = Color(0xFF4DD0E1), minSpikes = 6, maxSpikes = 9, maxPeakHeight = 0.2f, rotationSpeed = 0.20f, sizeSpeed = 1.3f, countSpeed = 0.10f, alpha = 0.80f),
 //    SpikeMorphLayer(color = Color(0xFFE040FB), minSpikes = 2, maxSpikes = 10, maxPeakHeight = 0.45f, rotationSpeed = -0.25f, sizeSpeed = 1.0f, countSpeed = 0.50f, alpha = 0.70f),
-    SpikeMorphLayer(color = Color(0xFF7C4DFF), minSpikes = 4, maxSpikes = 6, maxPeakHeight = 0.15f, rotationSpeed = 0.15f, sizeSpeed = 1.5f, countSpeed = 0.08f, alpha = 0.70f),
+    SpikeMorphLayer(color = Color(0xFF7C4DFF), minSpikes = 5, maxSpikes = 6, maxPeakHeight = 0.15f, rotationSpeed = 0.15f, sizeSpeed = 1.5f, countSpeed = 0.08f, alpha = 0.70f),
 )
 
 /** Третий экран: две кнопки по центру для экспериментов с параметрами. */
@@ -125,7 +126,28 @@ fun SpikePlaygroundScreen(modifier: Modifier = Modifier) {
                     rotationEasing = MorphRotationEasing,
                 ),
         ) {}
-        Spacer(Modifier.height(72.dp))
+        Spacer(Modifier.height(48.dp))
+        Label("Modifier.spikyMorphShapeEffect (произвольная форма — rounded rect)")
+        Spacer(Modifier.height(48.dp))
+        val rectShape = RoundedCornerShape(28.dp)
+        Surface(
+            onClick = {},
+            shape = rectShape,
+            color = MorphButtonColor,
+            modifier = Modifier
+                .size(width = 200.dp, height = 120.dp)
+                .spikyMorphShapeEffect(
+                    shape = rectShape,
+                    layers = MorphLayers,
+                    sharpness = MorphSharpness,
+                    effect = SpikeEffect.GLOW,
+                    effectIntensity = MorphEffectIntensity,
+                    sizeEasing = MorphSizeEasing,
+                    countEasing = MorphCountEasing,
+                    rotationEasing = MorphRotationEasing,
+                ),
+        ) {}
+        Spacer(Modifier.height(80.dp))
     }
 }
 
