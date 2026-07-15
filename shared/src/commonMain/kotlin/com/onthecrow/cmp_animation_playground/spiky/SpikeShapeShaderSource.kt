@@ -59,8 +59,10 @@ float spikeHeightAt(float ang) {
         float sizeOsc = 0.65 + 0.35 * sin(iSizeSpeed * iTime + phaseB);
         float inCell = step(acc, target) * step(target, acc + w) * step(0.00001, w);
         float within = (target - acc) / max(w, 0.00001);
-        float bump = pow(max(sin(3.1415926 * within), 0.0), iExpo);
-        h = mix(h, iMaxPeakH * sizeOsc * w * bump, inCell);
+        // Вариант B: узкие карманы (малый w) → ниже экспонента → круглая вершина, не острая.
+        float expoEff = mix(0.6, iExpo, w * w);
+        float bump = pow(max(sin(3.1415926 * within), 0.0), expoEff);
+        h = mix(h, iMaxPeakH * sizeOsc * smoothstep(0.0, 1.0, w) * bump, inCell);
         acc += w;
     }
     return h;

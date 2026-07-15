@@ -71,6 +71,20 @@ private val MorphLayers = listOf(
     SpikeMorphLayer(color = Color(0xFF7C4DFF), minSpikes = 5, maxSpikes = 6, maxPeakHeight = 0.15f, rotationSpeed = 0.15f, sizeSpeed = 1.5f, countSpeed = 0.08f, alpha = 0.70f),
 )
 
+/*
+ * ----------------------------------------------------------------------------------
+ * Вариант A (отдельная реализация): РАЗДЕЛЁННЫЕ спайки, ширина не зависит от «кармана».
+ * У слоя есть mode: RIGID (общее вращение) или INDEPENDENT (каждый сам по себе).
+ */
+private val SeparatedRigidLayers = listOf(
+    SpikeSeparatedLayer(Color(0xFF4DD0E1), minSpikes = 5, maxSpikes = 9, maxPeakHeight = 0.12f, mode = SpikeMotionMode.RIGID, rotationSpeed = 0.20f, alpha = 0.80f),
+    SpikeSeparatedLayer(Color(0xFF7C4DFF), minSpikes = 4, maxSpikes = 7, maxPeakHeight = 0.2f, mode = SpikeMotionMode.RIGID, rotationSpeed = -0.15f, alpha = 0.75f),
+)
+private val SeparatedIndependentLayers = listOf(
+    SpikeSeparatedLayer(Color(0xFF4DD0E1), minSpikes = 5, maxSpikes = 9, maxPeakHeight = 0.12f, mode = SpikeMotionMode.INDEPENDENT, wobbleAmount = 0.35f, wobbleSpeed = 0.6f, alpha = 0.80f),
+    SpikeSeparatedLayer(Color(0xFF7C4DFF), minSpikes = 4, maxSpikes = 7, maxPeakHeight = 0.2f, mode = SpikeMotionMode.INDEPENDENT, wobbleAmount = 0.45f, wobbleSpeed = 0.8f, alpha = 0.75f),
+)
+
 /** Третий экран: две кнопки по центру для экспериментов с параметрами. */
 @Composable
 fun SpikePlaygroundScreen(modifier: Modifier = Modifier) {
@@ -145,6 +159,38 @@ fun SpikePlaygroundScreen(modifier: Modifier = Modifier) {
                     sizeEasing = MorphSizeEasing,
                     countEasing = MorphCountEasing,
                     rotationEasing = MorphRotationEasing,
+                ),
+        ) {}
+        Spacer(Modifier.height(48.dp))
+        Label("Вариант A · spikySeparatedEffect · RIGID (общее вращение)")
+        Spacer(Modifier.height(52.dp))
+        Surface(
+            onClick = {},
+            shape = CircleShape,
+            color = MorphButtonColor,
+            modifier = Modifier
+                .size(140.dp)
+                .spikySeparatedEffect(
+                    shape = CircleShape,
+                    layers = SeparatedRigidLayers,
+                    effect = SpikeEffect.GLOW,
+                    effectIntensity = 1f,
+                ),
+        ) {}
+        Spacer(Modifier.height(52.dp))
+        Label("Вариант A · spikySeparatedEffect · INDEPENDENT (каждый сам по себе)")
+        Spacer(Modifier.height(52.dp))
+        Surface(
+            onClick = {},
+            shape = CircleShape,
+            color = MorphButtonColor,
+            modifier = Modifier
+                .size(140.dp)
+                .spikySeparatedEffect(
+                    shape = CircleShape,
+                    layers = SeparatedIndependentLayers,
+                    effect = SpikeEffect.GLOW,
+                    effectIntensity = 1f,
                 ),
         ) {}
         Spacer(Modifier.height(80.dp))

@@ -62,9 +62,12 @@ float spikeEdge(float ang, float rad) {
         float sizeOsc = 0.65 + 0.35 * sin(iSizeSpeed * iTime + phaseB);
         float inCell = step(acc, target) * step(target, acc + w) * step(0.00001, w);
         float within = (target - acc) / max(w, 0.00001);
-        float bump = pow(max(sin(3.1415926 * within), 0.0), iExpo);
-        // w уже сглажен (smootherstep) → высота тоже нарастает/спадает плавно.
-        float h = iMaxPeakH * sizeOsc * w * bump;
+        // Вариант B: у узких карманов (малый w — появление/исчезновение) снижаем экспоненту →
+        // вершина бугра становится круглой/плоской, а не острой. w=1 → полная острота iExpo.
+        float expoEff = mix(0.6, iExpo, w * w);
+        float bump = pow(max(sin(3.1415926 * within), 0.0), expoEff);
+        // Высота через доп. smoothstep(w) — падает быстрее ширины кармана (∝ w).
+        float h = iMaxPeakH * sizeOsc * smoothstep(0.0, 1.0, w) * bump;
         extra = mix(extra, h, inCell);
         acc += w;
     }
