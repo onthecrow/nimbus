@@ -6,12 +6,14 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +31,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import com.onthecrow.nimbus.NimbusEffect
+import com.onthecrow.nimbus.NimbusLayer
+import com.onthecrow.nimbus.NimbusMotion
+import com.onthecrow.nimbus.nimbus
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -89,6 +95,12 @@ private val SeparatedRigidLayers = listOf(
 private val SeparatedIndependentLayers = listOf(
     SpikeSeparatedLayer(Color(0xFF4DD0E1), minSpikes = 5, maxSpikes = 9, maxPeakHeight = 0.12f, mode = SpikeMotionMode.INDEPENDENT, wobbleAmount = 0.35f, wobbleSpeed = 0.6f, alpha = 0.80f),
     SpikeSeparatedLayer(Color(0xFF7C4DFF), minSpikes = 4, maxSpikes = 7, maxPeakHeight = 0.2f, mode = SpikeMotionMode.INDEPENDENT, wobbleAmount = 0.45f, wobbleSpeed = 0.8f, alpha = 0.75f),
+)
+
+// Те же параметры, но типами библиотеки Nimbus (для кнопки, потребляющей опубликованный артефакт).
+private val NimbusRigidLayers = listOf(
+    NimbusLayer(Color(0xFF4DD0E1), minSpikes = 5, maxSpikes = 9, maxPeakHeight = 0.12f, mode = NimbusMotion.RIGID, rotationSpeed = 0.20f, alpha = 0.80f),
+    NimbusLayer(Color(0xFF7C4DFF), minSpikes = 4, maxSpikes = 7, maxPeakHeight = 0.2f, mode = NimbusMotion.RIGID, rotationSpeed = -0.15f, alpha = 0.75f),
 )
 
 /** Третий экран: две кнопки по центру для экспериментов с параметрами. */
@@ -222,6 +234,62 @@ fun SpikePlaygroundScreen(modifier: Modifier = Modifier) {
                     activationSpec = tween(700),
                 ),
         ) {}
+        Spacer(Modifier.height(64.dp))
+        Label("Side-by-side: старый SkSL vs новый Fast (тап — вкл/выкл, должны быть 1:1)")
+        Spacer(Modifier.height(52.dp))
+        var oldActive by remember { mutableStateOf(false) }
+        var fastActive by remember { mutableStateOf(false) }
+        val oldColor by animateColorAsState(
+            targetValue = if (oldActive) Color(0xFF4DD0E1) else Color(0xFF20202C),
+            animationSpec = tween(700),
+        )
+        val fastColor by animateColorAsState(
+            targetValue = if (fastActive) Color(0xFF4DD0E1) else Color(0xFF20202C),
+            animationSpec = tween(700),
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(72.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Surface(
+                    onClick = { oldActive = !oldActive },
+                    shape = CircleShape,
+                    color = oldColor,
+                    modifier = Modifier
+                        .size(120.dp)
+                        .spikySeparatedEffect(
+                            shape = CircleShape,
+                            active = oldActive,
+                            layers = SeparatedRigidLayers,
+                            effect = SpikeEffect.GLOW,
+                            effectIntensity = 1f,
+                            activationSpec = tween(700),
+                        ),
+                ) {}
+                Spacer(Modifier.height(48.dp))
+                Label("SkSL (старый)")
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Surface(
+                    onClick = { fastActive = !fastActive },
+                    shape = CircleShape,
+                    color = fastColor,
+                    modifier = Modifier
+                        .size(120.dp)
+                        .nimbus(
+                            shape = CircleShape,
+                            active = fastActive,
+                            layers = NimbusRigidLayers,
+                            effect = NimbusEffect.GLOW,
+                            effectIntensity = 1f,
+                            activationSpec = tween(700),
+                        ),
+                ) {}
+                Spacer(Modifier.height(48.dp))
+                Label("Fast → библиотека Nimbus")
+            }
+        }
         Spacer(Modifier.height(80.dp))
     }
 }

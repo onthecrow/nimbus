@@ -44,6 +44,7 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
         }
         commonMain.dependencies {
+            implementation("com.onthecrow:nimbus:0.1.0") // потребление опубликованного артефакта из mavenLocal
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)

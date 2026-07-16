@@ -17,6 +17,7 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        mavenLocal() // локально опубликованные артефакты (:nimbus через publishToMavenLocal)
         google {
             mavenContent {
                 includeGroupAndSubgroups("androidx")
@@ -30,3 +31,4 @@ dependencyResolutionManagement {
 
 include(":androidApp")
 include(":shared")
+include(":nimbus")
