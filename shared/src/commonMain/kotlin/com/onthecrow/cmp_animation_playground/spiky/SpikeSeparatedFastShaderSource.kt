@@ -1,13 +1,13 @@
 package com.onthecrow.cmp_animation_playground.spiky
 
 /*
- * Оптимизированный вариант шейдера Варианта A. Визуально 1:1 с [spikeSeparatedShaderSource],
- * но:
- *   - ранний break при i >= iMaxSpikes (не гоняем sin для неиспользуемых слотов — они и так
- *     давали 0 через маску, результат тот же);
- *   - presence считается ОДИН раз и кладётся в локальный массив pres[20] (раньше — дважды).
+ * An optimized version of the Variant A shader. Visually 1:1 with [spikeSeparatedShaderSource],
+ * but:
+ *   - an early break at i >= iMaxSpikes (we don't run sin for unused slots — they yielded 0 through
+ *     the mask anyway, so the result is the same);
+ *   - presence is computed ONCE and stored in a local array pres[20] (previously — twice).
  *
- * Всё остальное (центры по накопленному весу, jitter, режимы, bump) идентично.
+ * Everything else (centres by accumulated weight, jitter, modes, bump) is identical.
  */
 
 private const val FAST_CORE = """
@@ -145,7 +145,7 @@ half4 main(float2 fragCoord) {
 }
 """
 
-/** Полный исходник оптимизированного шейдера. */
+/** The full source of the optimized shader. */
 fun spikeSeparatedFastShaderSource(effect: SpikeEffect): String = FAST_CORE + when (effect) {
     SpikeEffect.GLOW -> GLOW_MAIN
     SpikeEffect.BLUR -> BLUR_MAIN

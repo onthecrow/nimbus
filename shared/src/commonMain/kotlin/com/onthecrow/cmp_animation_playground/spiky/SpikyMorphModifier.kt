@@ -35,19 +35,19 @@ private const val PI_F = 3.1415926f
 private const val MAX_SLOTS = 20
 
 /**
- * Применяет эффект [SpikyMorphButton] к любой composable-функции: слои «пиков» рисуются ВОКРУГ
- * ноды и ВЫХОДЯТ ЗА ЕЁ ГРАНИЦЫ, при этом размер самой ноды не меняется (эффект — только отрисовка).
+ * Applies the [SpikyMorphButton] effect to any composable: the "peak" layers are drawn AROUND the
+ * node and EXTEND BEYOND ITS BOUNDS, while the node's own size stays the same (a draw-only effect).
  *
- * Реализовано кастомной [DrawModifierNode]: draw-модификаторы в Compose по умолчанию не клипаются
- * своими границами, поэтому спайки рисуются в расширенном прямоугольнике и попадают за пределы ноды.
- * Важно: чтобы эффект был виден, предки не должны обрезать содержимое (`clip`, `verticalScroll` у
- * самого края вьюпорта, `graphicsLayer(clip=true)`), и вокруг ноды должно быть свободное место.
+ * Implemented as a custom [DrawModifierNode]: draw modifiers in Compose are not clipped to their own
+ * bounds by default, so the spikes are drawn into an expanded rectangle and land outside the node.
+ * Important: for the effect to be visible, ancestors must not clip the content (`clip`, `verticalScroll`
+ * at the very edge of the viewport, `graphicsLayer(clip=true)`), and there must be free space around it.
  *
- * Форма сейчас радиальная (рассчитана на круглую ноду). Произвольный [androidx.compose.ui.graphics.Shape]
- * — вторая итерация.
+ * The shape is radial for now (designed for a round node). An arbitrary [androidx.compose.ui.graphics.Shape]
+ * is a second iteration.
  *
- * Параметры совпадают с [SpikyMorphButton]. Порядок в цепочке: сначала задайте размер
- * (например `Modifier.size(120.dp)`), затем `.spikyMorphEffect(...)`.
+ * The parameters match [SpikyMorphButton]. Order in the chain: set the size first
+ * (e.g. `Modifier.size(120.dp)`), then `.spikyMorphEffect(...)`.
  */
 fun Modifier.spikyMorphEffect(
     active: Boolean = true,
@@ -105,7 +105,7 @@ private class SpikyMorphEffectNode(
 
     override fun onAttach() {
         rebuildShaders()
-        // Собственный кадровый цикл ноды (coroutineScope живёт, пока нода прикреплена).
+        // The node's own frame loop (coroutineScope lives for as long as the node is attached).
         coroutineScope.launch {
             var startNanos = 0L
             while (true) {
@@ -166,13 +166,13 @@ private class SpikyMorphEffectNode(
 
     private fun DrawScope.drawSpikes(t: Float, activation: Float) {
         val buttonR = size.minDimension / 2f
-        // «Воротник» = ширина связующего кольца у края кнопки (в dp, ≥0 → база не уходит внутрь).
-        // Растёт из края кнопки вместе с активацией, иначе кромка резко «проявляется» кольцом.
+        // "Collar" = width of the connecting ring at the button's edge (in dp, ≥0 → base never goes inward).
+        // Grows out of the button's edge with activation, otherwise the rim abruptly "pops in" as a ring.
         val collarPx = collar.toPx().coerceAtLeast(0f)
         val baseR = buttonR + collarPx * activation
         val expo = lerp(0.7f, 6f, sharpness.coerceIn(0f, 1f))
         val maxPeak = layers.maxOfOrNull { it.maxPeakHeight } ?: 0.5f
-        // Запас вокруг ноды под пики + свечение (эффект рисуется в расширенном прямоугольнике).
+        // Headroom around the node for the peaks + glow (the effect is drawn into an expanded rectangle).
         val margin = buttonR * (maxPeak + 1.4f)
         val expW = size.width + margin * 2f
         val expH = size.height + margin * 2f
@@ -194,7 +194,7 @@ private class SpikyMorphEffectNode(
                 val tri = triangleWave(t * layer.countSpeed + index * 0.33f)
                 val bias = lerp(biasLow, 1f, countEasing.transform(tri))
 
-                // Активация: высота спайков и альфа масштабируются прогрессом (плавное появление).
+                // Activation: spike height and alpha are scaled by the progress (smooth appearance).
                 val maxPeakPx = layer.maxPeakHeight * buttonR * activation
 
                 if (shaderList == null) {
@@ -231,7 +231,7 @@ private fun frac(x: Float): Float = x - floor(x)
 
 private fun midpoint(a: Offset, b: Offset): Offset = Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f)
 
-/** Дубликат cumulative-раскладки из [SpikyMorphButton] (чтобы не менять саму кнопку). */
+/** A duplicate of the cumulative layout from [SpikyMorphButton] (so the button itself is untouched). */
 private fun DrawScope.drawMorphLayerCanvas(
     center: Offset,
     baseR: Float,

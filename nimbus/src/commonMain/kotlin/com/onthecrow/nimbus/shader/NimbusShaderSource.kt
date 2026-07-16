@@ -1,14 +1,22 @@
-package com.onthecrow.nimbus
+package com.onthecrow.nimbus.shader
+
+import com.onthecrow.nimbus.NimbusEffect
 
 /*
- * Шейдер «нимба». Тело ОБЩЕЕ для всех диалектов — меняются только пролог и main:
- *   - AGSL (Android 33+) / SkSL (Skia: iOS, Desktop, Web) — нативные float2/half4;
- *   - GLSL ES 3.0 (Android < 33, GL-фолбэк) — через #define-пролог + флип Y.
- * Так математика одна и та же → вид гарантированно идентичен на всех путях.
+ * The nimbus shader. The body is SHARED across every dialect — only the prologue and main differ:
+ *   - AGSL (Android 33+) and SkSL (Skia: iOS, Desktop, Web) use float2/half4 natively;
+ *   - GLSL ES 3.0 (the Android fallback below 33) gets them via a #define prologue, plus a Y flip.
+ * Keeping one body is what guarantees every backend renders identically: there is no second copy of
+ * the maths to drift out of sync.
  *
- * Разделённые спайки-бугры: у каждого своя ширина, граница = max по буграм. Центры по
- * накопленному присутствию (новые появляются между существующими), jitter, режимы RIGID/INDEPENDENT.
- * Оптимизации (визуально 1:1): ранний break при i >= iMaxSpikes; presence считается один раз.
+ * How the ring is built: every spike is a separate bump with its own width, and the boundary is the
+ * maximum over all bumps. Spike centres come from accumulated presence, so a new spike appears
+ * between the existing ones and its neighbours slide apart. On top of that sit the static jitter and
+ * the two motion modes (rigid rotation vs. per-spike drift).
+ *
+ * Two optimisations, both visually lossless: the loops break early once i >= iMaxSpikes (the
+ * remaining slots contribute nothing anyway), and each slot's presence is computed once into a local
+ * array instead of twice.
  */
 
 private const val UNIFORMS = """
@@ -22,11 +30,11 @@ uniform float iScale;
 uniform float iMaxPeakH;
 uniform float iExpo;
 uniform float iBias;
-uniform float iSizeSpeed;
-uniform float iCountSpeed;
+uniform float iSizeChangeSpeed;
+uniform float iSpawnSpeed;
 uniform float iMaxSpikes;
 uniform float iIntensity;
-uniform float iMode;
+uniform float iMotionMode;
 uniform float iRotation;
 uniform float iJitter;
 uniform float iWobbleAmp;
@@ -48,24 +56,29 @@ float hash11(float p) {
     return fract(p);
 }
 
+// Height of the tallest spike covering the angle `ang`, in pixels (0..iMaxPeakH).
 float spikeHeightAt(float ang) {
     int count = int(iMaxSpikes + 0.5);
     float pres[20];
     float total = 0.0;
+    // Pass 1: how present is each slot right now (0 = gone, 1 = fully grown).
     for (int i = 0; i < 20; i++) {
         if (i >= count) break;
         float fi = float(i);
         float phaseA = 6.2831853 * fract(fi * 0.6180339);
-        float raw = clamp(sin(iCountSpeed * iTime + phaseA) + iBias, 0.0, 1.0);
+        float raw = clamp(sin(iSpawnSpeed * iTime + phaseA) + iBias, 0.0, 1.0);
         float sw = raw * raw * raw * (raw * (raw * 6.0 - 15.0) + 10.0);
         pres[i] = sw;
         total += sw;
     }
     if (total < 0.0001) return 0.0;
+    // Spikes share the circle in proportion to their presence, so a fading spike gives its share
+    // back to its neighbours and no gap is ever left behind.
     float spacing = 6.2831853 / total;
     float halfWidth = spacing * 0.5 * iWidthK;
     float maxH = 0.0;
     float prefix = 0.0;
+    // Pass 2: place every spike and keep the tallest contribution at this angle.
     for (int i = 0; i < 20; i++) {
         if (i >= count) break;
         float a = pres[i];
@@ -73,13 +86,14 @@ float spikeHeightAt(float ang) {
         float baseAngle = 6.2831853 * (prefix + a * 0.5) / total;
         float jit = (hash11(fi + 1.7) * 2.0 - 1.0) * iJitter * spacing;
         float wob = sin(iWobbleSpeed * iTime * (0.5 + hash11(fi)) + hash11(fi + 4.1) * 6.2831853) * iWobbleAmp * spacing;
-        float center = baseAngle + (1.0 - iMode) * iRotation + jit + iMode * wob;
+        float center = baseAngle + (1.0 - iMotionMode) * iRotation + jit + iMotionMode * wob;
         float dA = ang - center;
         dA = dA - 6.2831853 * floor((dA + 3.1415926) / 6.2831853);
         float x = dA / max(halfWidth, 0.0001);
         float bump = (abs(x) < 1.0) ? pow(max(cos(1.5707963 * x), 0.0), iExpo) : 0.0;
         float phaseB = 6.2831853 * fract(fi * 0.7548777);
-        float sizeOsc = 0.65 + 0.35 * sin(iSizeSpeed * iTime + phaseB);
+        float sizeOsc = 0.65 + 0.35 * sin(iSizeChangeSpeed * iTime + phaseB);
+        // Height also fades with presence, so a spike grows in only and never appears as a needle.
         float h = iMaxPeakH * sizeOsc * smoothstep(0.0, 1.0, a);
         maxH = max(maxH, h * bump);
         prefix += a;
@@ -154,7 +168,7 @@ private fun pixelFn(effect: NimbusEffect): String = when (effect) {
     NimbusEffect.HOLO -> HOLO_PIXEL
 }
 
-/** AGSL (Android 33+) / SkSL (iOS, Desktop, Web). Начало координат — сверху слева. */
+/** AGSL (Android 33+) and SkSL (iOS, Desktop, Web). Their fragCoord origin is the top-left corner. */
 internal fun nimbusShaderSource(effect: NimbusEffect): String =
     UNIFORMS + BODY + pixelFn(effect) + """
 half4 main(float2 fragCoord) {
@@ -163,12 +177,14 @@ half4 main(float2 fragCoord) {
 """
 
 /*
- * GLSL ES 3.0 для Android-фолбэка (< 33). Отличия от AGSL/SkSL:
- *   - #version/precision и типы через #define (float2 → vec2, half4 → vec4 и т.д.);
- *   - Y-ориентация. У GL gl_FragCoord начинается СНИЗУ слева, у AGSL — сверху слева. Но нужный
- *     флип зависит от способа вывода, поэтому он вынесен в uniform iFlipY:
- *       * ImageReader/Surface (zero-copy, 29+): буфер лежит сверху вниз → флип НУЖЕН (iFlipY=1);
- *       * glReadPixels (26–28): чтение идёт снизу вверх и само компенсирует → флип НЕ нужен (0).
+ * GLSL ES 3.0 for the Android fallback below API 33. Differences from AGSL/SkSL:
+ *   - it needs #version and precision, and the vector types come from #define (float2 -> vec2,
+ *     half4 -> vec4 and so on);
+ *   - the Y axis. GL's gl_FragCoord starts at the BOTTOM-left, AGSL's fragCoord at the top-left.
+ *     Whether a flip is needed depends on how the result leaves the GPU, so it is a uniform:
+ *       * ImageReader/Surface (zero-copy, API 29+): the buffer is stored top-down, so flip (1);
+ *       * glReadPixels (API 26-28): it reads bottom-up, which cancels out, so do not flip (0).
+ *     Getting this wrong mirrors the effect vertically.
  */
 private const val GLSL_PROLOGUE = """#version 300 es
 precision highp float;
@@ -182,7 +198,7 @@ precision highp int;
 #define half float
 """
 
-/** Тот же эффект на GLSL ES 3.0 (Android < 33, offscreen GL). */
+/** The same effect as GLSL ES 3.0, for off-screen rendering on Android below API 33. */
 internal fun nimbusGlslSource(effect: NimbusEffect): String =
     GLSL_PROLOGUE + UNIFORMS + BODY + pixelFn(effect) + """
 uniform float iFlipY;
@@ -193,7 +209,7 @@ void main() {
 }
 """
 
-/** Вершинный шейдер GL-фолбэка: полноэкранный треугольник, без атрибутов. */
+/** Vertex shader of the GL fallback: one full-screen triangle, generated without any attributes. */
 internal const val NIMBUS_GLSL_VERTEX = """#version 300 es
 void main() {
     vec2 v = vec2(float((gl_VertexID & 1) << 2) - 1.0, float((gl_VertexID & 2) << 1) - 1.0);

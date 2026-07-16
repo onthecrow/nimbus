@@ -30,7 +30,7 @@ private val CellBackground = Color(0xFF0B0B14)
 private val TitleColor = Color(0xFFEDEDF5)
 private val SubtitleColor = Color(0xFF8A8AA0)
 
-/** Пресет-конфигурация кнопки для витрины. */
+/** Preset button configuration for the showcase. */
 private data class SpikePreset(
     val title: String,
     val description: String,
@@ -75,8 +75,8 @@ private val SpikePresets = listOf(
 )
 
 /**
- * Второй экран: круглая кнопка со слоями «пиков» в четырёх вариантах отрисовки
- * (Canvas + три шейдерных эффекта), показанная на нескольких пресет-конфигурациях.
+ * Second screen: a round button with layers of "spikes" in four rendering variants
+ * (Canvas + three shader effects), shown across several preset configurations.
  */
 @Composable
 fun SpikyButtonsScreen(modifier: Modifier = Modifier) {

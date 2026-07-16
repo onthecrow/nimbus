@@ -32,17 +32,18 @@ private const val TWO_PI_SEP = 6.2831855f
 private const val MAX_SLOTS_SEP = 20
 
 /**
- * Вариант A: спайки-бугры вокруг формы [shape], РАЗДЕЛЁННЫЕ (у каждого своя нормальная ширина),
- * поэтому появляющийся спайк сразу нормальной ширины (без острых кончиков) и растёт в высоту,
- * а соседи плавно разъезжаются. Позиции нормализованы по периметру с допуском; новые спайки
- * появляются между существующими; у каждого слоя свой режим движения ([SpikeMotionMode]).
+ * Variant A: bump-shaped spikes around the [shape], SEPARATED (each has its own normal width),
+ * so a spike appears already at its normal width (without sharp tips) and grows in height, while
+ * its neighbours smoothly spread apart. Positions are normalized along the perimeter with a
+ * tolerance; new spikes appear between existing ones; each layer has its own motion mode
+ * ([SpikeMotionMode]).
  *
- * ИНДИКАЦИЯ АКТИВНОСТИ: [active] управляет плавным вкл/выкл — модификатор сам анимирует
- * прогресс через [activationSpec]. При включении спайки вырастают из кнопки и эффект появляется,
- * при выключении — плавно тают. При выключенном состоянии эффект не рисуется.
+ * ACTIVITY INDICATION: [active] drives the smooth on/off — the modifier animates the progress
+ * itself via [activationSpec]. When switched on, the spikes grow out of the button and the effect
+ * appears; when switched off, they smoothly melt away. While off, the effect is not drawn at all.
  *
- * Эффект рисуется ЗА границами ноды (размер ноды не меняется). Только GPU (AGSL 33+/Skia).
- * Передавайте тот же [shape], что и у кнопки. Предки не должны клипать.
+ * The effect is drawn BEYOND the node's bounds (the node's size doesn't change). GPU only (AGSL
+ * 33+/Skia). Pass the same [shape] the button uses. Ancestors must not clip.
  */
 fun Modifier.spikySeparatedEffect(
     shape: Shape = RectangleShape,
@@ -162,7 +163,7 @@ private class SpikeSeparatedNode(
         val halfH = size.height / 2f
         val scale = min(halfW, halfH)
         if (scale <= 0f) return
-        // Воротник в px (≥0), домноженный на активацию — растёт из края формы.
+        // Collar in px (≥0), multiplied by the activation — it grows out of the shape's edge.
         val collarPx = collar.toPx().coerceAtLeast(0f)
 
         val radius = when (val outline = shape.createOutline(size, layoutDirection, this)) {
@@ -195,7 +196,7 @@ private class SpikeSeparatedNode(
                 shader.setFloat2("iResolution", expW, expH)
                 shader.setFloat("iTime", t)
                 shader.setFloat3("iColor", layer.color.red, layer.color.green, layer.color.blue)
-                // Активация: альфа и высота спайков масштабируются прогрессом (плавное появление).
+                // Activation: alpha and spike height are scaled by the progress (smooth appearance).
                 shader.setFloat("iAlpha", layer.alpha * activation)
                 shader.setFloat2("iHalfSize", halfW, halfH)
                 shader.setFloat("iRadius", radius)

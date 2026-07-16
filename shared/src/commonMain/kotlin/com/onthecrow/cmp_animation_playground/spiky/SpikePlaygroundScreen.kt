@@ -39,19 +39,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /*
- * ЭКРАН-ПЕСОЧНИЦА: две кнопки. Крути значения ниже и пересобирай.
+ * SANDBOX SCREEN: two buttons. Tweak the values below and rebuild.
  * ==================================================================================
- * Кнопка 1 — обычная (AGSL Glow). Общие параметры:
+ * Button 1 — the regular one (AGSL Glow). Shared parameters:
  */
-private val PlaygroundButtonColor = Color(0xFF15151F)   // цвет кнопки
-private const val PlaygroundPeakCount = 6               // плотность пиков (общая)
-private const val PlaygroundSharpness = 0.18f            // острота 0..1 (0 — округло, 1 — остро)
-private const val PlaygroundEffectIntensity = 1.0f       // интенсивность эффекта (glow) 0..1
+private val PlaygroundButtonColor = Color(0xFF15151F)   // button color
+private const val PlaygroundPeakCount = 6               // peak density (shared)
+private const val PlaygroundSharpness = 0.18f            // sharpness 0..1 (0 — rounded, 1 — sharp)
+private const val PlaygroundEffectIntensity = 1.0f       // effect (glow) intensity 0..1
 
 /*
- * Слои (количество слоёв = размер списка). У каждого слоя:
- *   color, minPeakHeight/maxPeakHeight (доли радиуса кнопки — пределы пульсации),
- *   rotationSpeed (рад/сек, знак = направление), alpha, pulseSpeed, pulsePhase.
+ * Layers (the number of layers = the size of the list). Each layer has:
+ *   color, minPeakHeight/maxPeakHeight (fractions of the button radius — the pulsation limits),
+ *   rotationSpeed (rad/sec, the sign = the direction), alpha, pulseSpeed, pulsePhase.
  */
 private val PlaygroundLayers = listOf(
     SpikeLayer(color = Color(0xFF4DD0E1), minPeakHeight = 0.00f, maxPeakHeight = 0.08f, rotationSpeed = 0.20f, alpha = 0.80f, pulseSpeed = 0.7f, pulsePhase = 0.0f),
@@ -61,21 +61,21 @@ private val PlaygroundLayers = listOf(
 
 /*
  * ----------------------------------------------------------------------------------
- * Кнопка 2 — морф (количество спайков плавно морфится min↔max, спайки появляются/исчезают
- * на нулевой высоте). Интерполяторы (Easing, тот что внутри tween):
- *   MorphCountEasing / MorphRotationEasing действуют и в шейдере, и в Canvas;
- *   MorphSizeEasing — полноценно в Canvas, в шейдере размер сглаживается smoothstep.
+ * Button 2 — morph (the spike count smoothly morphs min↔max, spikes appear/disappear
+ * at zero height). Interpolators (Easing, the one inside tween):
+ *   MorphCountEasing / MorphRotationEasing apply both in the shader and in Canvas;
+ *   MorphSizeEasing — fully in Canvas; in the shader the size is smoothed via smoothstep.
  */
 private val MorphButtonColor = Color(0xFF15151F)
 private const val MorphSharpness = 0.40f
 private val MorphSizeEasing: Easing = FastOutSlowInEasing
 private val MorphCountEasing: Easing = FastOutSlowInEasing
 private val MorphRotationEasing: Easing = LinearEasing
-private const val MorphEffectIntensity = 0.4f            // интенсивность эффекта (glow) 0..1 (1 = как было)
+private const val MorphEffectIntensity = 0.4f            // effect (glow) intensity 0..1 (1 = as before)
 
 /*
- * Слои морфа. У каждого: color, minSpikes/maxSpikes (диапазон количества), maxPeakHeight,
- * rotationSpeed, sizeSpeed (пульсация высоты), countSpeed (скорость морфа количества), alpha.
+ * Morph layers. Each has: color, minSpikes/maxSpikes (the count range), maxPeakHeight,
+ * rotationSpeed, sizeSpeed (height pulsation), countSpeed (the count morph speed), alpha.
  */
 private val MorphLayers = listOf(
     SpikeMorphLayer(color = Color(0xFF4DD0E1), minSpikes = 6, maxSpikes = 9, maxPeakHeight = 0.2f, rotationSpeed = 0.20f, sizeSpeed = 1.3f, countSpeed = 0.10f, alpha = 0.80f),
@@ -85,8 +85,8 @@ private val MorphLayers = listOf(
 
 /*
  * ----------------------------------------------------------------------------------
- * Вариант A (отдельная реализация): РАЗДЕЛЁННЫЕ спайки, ширина не зависит от «кармана».
- * У слоя есть mode: RIGID (общее вращение) или INDEPENDENT (каждый сам по себе).
+ * Variant A (a separate implementation): SEPARATED spikes, the width does not depend on the "pocket".
+ * A layer has a mode: RIGID (shared rotation) or INDEPENDENT (each one on its own).
  */
 private val SeparatedRigidLayers = listOf(
     SpikeSeparatedLayer(Color(0xFF4DD0E1), minSpikes = 5, maxSpikes = 9, maxPeakHeight = 0.12f, mode = SpikeMotionMode.RIGID, rotationSpeed = 0.20f, alpha = 0.80f),
@@ -97,13 +97,14 @@ private val SeparatedIndependentLayers = listOf(
     SpikeSeparatedLayer(Color(0xFF7C4DFF), minSpikes = 4, maxSpikes = 7, maxPeakHeight = 0.2f, mode = SpikeMotionMode.INDEPENDENT, wobbleAmount = 0.45f, wobbleSpeed = 0.8f, alpha = 0.75f),
 )
 
-// Те же параметры, но типами библиотеки Nimbus (для кнопки, потребляющей опубликованный артефакт).
+// The same settings expressed with the Nimbus library's types, for the button that consumes the
+// published artifact.
 private val NimbusRigidLayers = listOf(
-    NimbusLayer(Color(0xFF4DD0E1), minSpikes = 5, maxSpikes = 9, maxPeakHeight = 0.12f, mode = NimbusMotion.RIGID, rotationSpeed = 0.20f, alpha = 0.80f),
-    NimbusLayer(Color(0xFF7C4DFF), minSpikes = 4, maxSpikes = 7, maxPeakHeight = 0.2f, mode = NimbusMotion.RIGID, rotationSpeed = -0.15f, alpha = 0.75f),
+    NimbusLayer(Color(0xFF4DD0E1), minSpikesCount = 5, maxSpikesCount = 9, maxPeakHeight = 0.12f, motionMode = NimbusMotion.RIGID, rotationSpeed = 0.20f, alpha = 0.80f),
+    NimbusLayer(Color(0xFF7C4DFF), minSpikesCount = 4, maxSpikesCount = 7, maxPeakHeight = 0.2f, motionMode = NimbusMotion.RIGID, rotationSpeed = -0.15f, alpha = 0.75f),
 )
 
-/** Третий экран: две кнопки по центру для экспериментов с параметрами. */
+/** Third screen: two centered buttons for experimenting with the parameters. */
 @Composable
 fun SpikePlaygroundScreen(modifier: Modifier = Modifier) {
     Column(

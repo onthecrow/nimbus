@@ -1,4 +1,4 @@
-package com.onthecrow.nimbus.shadercore
+package com.onthecrow.nimbus.shader
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -9,9 +9,12 @@ import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
 
 /**
- * Общий Skia-actual для ВСЕХ не-Android CMP-таргетов (iOS, Desktop/JVM, Web/Wasm+JS).
- * Compose на них рендерит через Skia (Skiko), поэтому `RuntimeEffect` (SkSL) доступен
- * на любой версии — отдельный код на таргет не нужен.
+ * One Skia implementation shared by every non-Android target (iOS, Desktop/JVM, Web). Compose
+ * renders through Skia on all of them, so `RuntimeEffect` is available regardless of OS version and
+ * no per-target code is needed.
+ *
+ * Note the draw path: Compose's own `Canvas` is not Skia's on every target, so the shader is painted
+ * through `skiaCanvas` rather than the Compose canvas API.
  */
 internal actual class AgslShader actual constructor(source: String) {
     private val builder = RuntimeShaderBuilder(RuntimeEffect.makeForShader(source))

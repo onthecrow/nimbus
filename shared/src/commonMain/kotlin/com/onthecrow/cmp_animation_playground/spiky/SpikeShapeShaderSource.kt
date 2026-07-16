@@ -1,17 +1,17 @@
 package com.onthecrow.cmp_animation_playground.spiky
 
 /*
- * AGSL/SkSL для «спайков вокруг произвольной формы» (rect / rounded-rect / circle / pill).
+ * AGSL/SkSL for "spikes around an arbitrary shape" (rect / rounded-rect / circle / pill).
  *
- * Вместо радиуса используется SDF формы: sdRoundBox(p) даёт расстояние до границы скруглённого
- * прямоугольника (отрицательное внутри). Спайки выдавливают границу наружу ВДОЛЬ НОРМАЛИ (по SDF):
- * спайковая кромка лежит там, где d == collar + spikeHeight(ang). Позиция спайка вдоль периметра
- * берётся по углу от центра — для прямоугольника длинным сторонам достаётся больший угловой
- * диапазон, поэтому распределение получается разумным.
+ * Instead of a radius, the shape's SDF is used: sdRoundBox(p) gives the distance to the boundary of a
+ * rounded rectangle (negative inside). The spikes extrude the boundary outwards ALONG THE NORMAL (per
+ * the SDF): the spike edge lies where d == collar + spikeHeight(ang). The position of a spike along
+ * the perimeter is taken from the angle around the centre — for a rectangle the long sides get a
+ * larger angular range, so the distribution ends up reasonable.
  *
- * Модель количества/появления/размера — та же cumulative-раскладка, что в SpikeMorphShaderSource
- * (веса через smootherstep, MAX_SLOTS = 20). Для круга (iRadius == iScale, квадратный iHalfSize)
- * сводится к прежней радиальной версии.
+ * The count/appearance/size model is the same cumulative layout as in SpikeMorphShaderSource
+ * (weights via smootherstep, MAX_SLOTS = 20). For a circle (iRadius == iScale, square iHalfSize) it
+ * reduces to the previous radial version.
  */
 
 private const val SHAPE_CORE = """
@@ -30,7 +30,7 @@ uniform float iSizeSpeed;
 uniform float iCountSpeed;
 uniform float iMaxSpikes;
 uniform float iIntensity;
-uniform float iCollar;      // ширина связующего кольца (px), уже домножена на прогресс активации
+uniform float iCollar;      // connecting ring width (px), already multiplied by the activation progress
 
 float sdRoundBox(float2 p, float2 b, float r) {
     float2 q = abs(p) - b + r;
@@ -46,7 +46,7 @@ float slotWeight(int i) {
     return active * sw;
 }
 
-// Высота спайка (0..iMaxPeakH) в угловой позиции ang — cumulative-раскладка (карман по накопл. весу).
+// Spike height (0..iMaxPeakH) at angular position ang — cumulative layout (pocket by accumulated weight).
 float spikeHeightAt(float ang) {
     float total = 0.0;
     for (int i = 0; i < 20; i++) { total += slotWeight(i); }
@@ -60,7 +60,7 @@ float spikeHeightAt(float ang) {
         float sizeOsc = 0.65 + 0.35 * sin(iSizeSpeed * iTime + phaseB);
         float inCell = step(acc, target) * step(target, acc + w) * step(0.00001, w);
         float within = (target - acc) / max(w, 0.00001);
-        // Вариант B: узкие карманы (малый w) → ниже экспонента → круглая вершина, не острая.
+        // Variant B: narrow pockets (small w) → lower exponent → a round tip, not a sharp one.
         float expoEff = mix(0.6, iExpo, w * w);
         float bump = pow(max(sin(3.1415926 * within), 0.0), expoEff);
         h = mix(h, iMaxPeakH * sizeOsc * smoothstep(0.0, 1.0, w) * bump, inCell);
@@ -69,8 +69,8 @@ float spikeHeightAt(float ang) {
     return h;
 }
 
-// Дистанция спайковой кромки для фрагмента: возвращает (d, edge) через out-параметры не умеем,
-// поэтому кромку считаем в main. Здесь — только вспомогательное.
+// Spike edge distance for a fragment: we can't return (d, edge) via out-parameters,
+// so the edge is computed in main. Only helpers here.
 """
 
 private const val GLOW_MAIN = """
@@ -133,7 +133,7 @@ half4 main(float2 fragCoord) {
 }
 """
 
-/** Полный исходник SDF-шейдера спайков для эффекта (CANVAS-путь у формы-модификатора не поддержан). */
+/** The full SDF spike shader source for the effect (CANVAS path not supported by the shape modifier). */
 fun spikeShapeShaderSource(effect: SpikeEffect): String = SHAPE_CORE + when (effect) {
     SpikeEffect.GLOW -> GLOW_MAIN
     SpikeEffect.BLUR -> BLUR_MAIN

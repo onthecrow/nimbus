@@ -25,11 +25,11 @@ import kotlin.math.sin
 private const val TWO_PI = (2.0 * PI).toFloat()
 
 /**
- * Compose Canvas + математика. Полностью в commonMain, работает на всех платформах.
+ * Compose Canvas + math. Entirely in commonMain, works on all platforms.
  *
- * Свечение: рисуем орб дважды — размытый слой (ореол) под чётким. `Modifier.blur` на iOS
- * работает всегда, на Android — с API 31+; на 26–30 это no-op, поэтому нижний слой
- * дополнительно даёт мягкую «подложку» за счёт полупрозрачных обводок.
+ * Glow: we draw the orb twice — a blurred layer (halo) underneath the sharp one. `Modifier.blur`
+ * always works on iOS, and on Android only from API 31+; on 26–30 it is a no-op, so the bottom
+ * layer additionally provides a soft "backing" via semi-transparent strokes.
  */
 @Composable
 fun CanvasOrb(shape: OrbShape, modifier: Modifier = Modifier) {
@@ -46,7 +46,7 @@ fun CanvasOrb(shape: OrbShape, modifier: Modifier = Modifier) {
     }
 }
 
-/** Один член суммы синусов: (амплитуда как доля радиуса, частота, скорость фазы). */
+/** A single term of the sine sum: (amplitude as a fraction of the radius, frequency, phase speed). */
 private class Harmonic(val amp: Float, val freq: Float, val speed: Float)
 
 private fun DrawScope.wobblePath(
@@ -111,7 +111,7 @@ private fun DrawScope.drawScene(shape: OrbShape, t: Float, glow: Boolean) {
         }
 
         OrbShape.DISC -> {
-            // Приближение «жидкого» шума суммой синусов повышенных частот (CPU-дружелюбно).
+            // Approximating "liquid" noise with a sum of sines at higher frequencies (CPU-friendly).
             val path = wobblePath(
                 min * 0.32f, t,
                 listOf(

@@ -7,10 +7,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.onthecrow.cmp_animation_playground.playground.OrbShape
 
 /**
- * Android-реализация через настоящий AGSL: `android.graphics.RuntimeShader` (API 33+).
- * `RuntimeShader` — это `android.graphics.Shader`, который на Android совпадает с
- * `androidx.compose.ui.graphics.Shader`, поэтому оборачивается в `ShaderBrush` напрямую.
- * Uniform'ы мутируются на месте, кисть переиспользуется между кадрами.
+ * Android implementation via real AGSL: `android.graphics.RuntimeShader` (API 33+).
+ * `RuntimeShader` is an `android.graphics.Shader`, which on Android is the same type as
+ * `androidx.compose.ui.graphics.Shader`, so it is wrapped in a `ShaderBrush` directly.
+ * The uniforms are mutated in place, and the brush is reused between frames.
  */
 actual class OrbGpuShader internal constructor(private val runtimeShader: RuntimeShader) {
     private val brush = ShaderBrush(runtimeShader)
@@ -23,8 +23,8 @@ actual class OrbGpuShader internal constructor(private val runtimeShader: Runtim
 }
 
 actual fun createOrbGpuShader(shape: OrbShape): OrbGpuShader? {
-    // AGSL/RuntimeShader доступен только с Android 13 (API 33). Ниже — вернём null,
-    // и ShaderOrb прозрачно откатится на CanvasOrb.
+    // AGSL/RuntimeShader is only available from Android 13 (API 33). Below that we return null,
+    // and ShaderOrb transparently falls back to CanvasOrb.
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
     return OrbGpuShader(RuntimeShader(agslSkslSource(shape)))
 }

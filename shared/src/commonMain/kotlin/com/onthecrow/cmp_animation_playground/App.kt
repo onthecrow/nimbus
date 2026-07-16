@@ -28,7 +28,7 @@ private val AppBackground = Color(0xFF07070C)
 @Preview
 fun App() {
     MaterialTheme {
-        // По умолчанию открыт экран-песочница (вкладка 0).
+        // The sandbox screen is opened by default (tab 0).
         var tab by remember { mutableIntStateOf(0) }
         Column(
             Modifier

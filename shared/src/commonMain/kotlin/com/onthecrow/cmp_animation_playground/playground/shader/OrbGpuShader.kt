@@ -4,19 +4,20 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.onthecrow.cmp_animation_playground.playground.OrbShape
 
 /**
- * Тонкая обёртка над платформенным GPU-шейдером.
+ * A thin wrapper over the platform GPU shader.
  *
- * Рисование инкапсулировано в [draw], потому что путь до холста у платформ разный:
- * на Android — `ShaderBrush(RuntimeShader)` + `drawRect`, на iOS — прямой рисунок в нативный
- * Skia-canvas шейдером из `RuntimeShaderBuilder` (обёртки `Shader` у платформ несовместимы).
+ * Drawing is encapsulated in [draw] because the path to the canvas differs per platform:
+ * on Android it is `ShaderBrush(RuntimeShader)` + `drawRect`, on iOS it is drawing directly into
+ * the native Skia canvas with a shader from `RuntimeShaderBuilder` (the platforms' `Shader`
+ * wrappers are incompatible).
  */
 expect class OrbGpuShader {
-    /** Обновляет uniform'ы (размер, время) и заполняет всю область [scope] шейдером. */
+    /** Updates the uniforms (size, time) and fills the entire [scope] area with the shader. */
     fun draw(scope: DrawScope, widthPx: Float, heightPx: Float, timeSec: Float)
 }
 
 /**
- * Создаёт GPU-шейдер для формы или возвращает `null`, если технология недоступна
- * (Android ниже 33 — тогда common-код откатывается на Canvas-рендерер).
+ * Creates a GPU shader for the shape, or returns `null` if the technology is unavailable
+ * (Android below 33 — in that case the common code falls back to the Canvas renderer).
  */
 expect fun createOrbGpuShader(shape: OrbShape): OrbGpuShader?

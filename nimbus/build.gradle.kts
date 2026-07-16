@@ -1,3 +1,5 @@
+@file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -12,12 +14,12 @@ group = "com.onthecrow"
 version = "0.1.0"
 
 kotlin {
-    // AgslShader реализован через expect/actual class — глушим Beta-warning.
+    // AgslShader is an expect/actual class, which is still flagged as Beta without this.
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
 
-    // --- Все CMP-таргеты ---
+    // --- Every CMP target ---
     androidLibrary {
         namespace = "com.onthecrow.nimbus"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -27,9 +29,10 @@ kotlin {
         }
     }
 
-    jvm() // Desktop (JVM)
+    jvm() // Desktop
 
-    // iOS device + Apple-Silicon-симулятор (как и остальной проект; iosX64/Intel-симулятор — легаси).
+    // iOS device and the Apple Silicon simulator, matching the rest of the project. iosX64 (the
+    // Intel simulator) is left out: Compose 1.11.1 does not resolve for it in skikoMain.
     iosArm64()
     iosSimulatorArm64()
 
@@ -43,14 +46,16 @@ kotlin {
     applyDefaultHierarchyTemplate()
 
     sourceSets {
-        // Общий source set для всех Skia-бэкендов (iOS / Desktop / Web): ОДИН actual
-        // Skia-обёртки RuntimeEffect на всех них. Android — свой actual (AGSL + GL-фолбэк).
+        // Every Skia-backed target (iOS, Desktop, Web) shares ONE actual of the RuntimeEffect
+        // wrapper. Android is the odd one out and brings its own AGSL actual plus the GL fallback.
         val skikoMain by creating { dependsOn(commonMain.get()) }
         listOf("iosMain", "jvmMain", "wasmJsMain", "jsMain").forEach { name ->
             getByName(name).dependsOn(skikoMain)
         }
 
         commonMain.dependencies {
+            // api, not implementation: Color, Shape, Modifier and AnimationSpec are part of the
+            // public API, so consumers must see them transitively.
             api(libs.compose.runtime)
             api(libs.compose.foundation)
             api(libs.compose.ui)

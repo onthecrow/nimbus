@@ -15,12 +15,12 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Кастомный [View], рисующий орб обычным `android.graphics.Canvas` (та же математика суммы
- * синусов, что и в Canvas-рендерере), а свечение даёт `RenderEffect.createBlurEffect`
- * на уровне всего View (API 31+). Для API 26–30 — фолбэк на `BlurMaskFilter`.
+ * A custom [View] that draws the orb with a plain `android.graphics.Canvas` (the same sine-sum
+ * math as in the Canvas renderer), while the glow is provided by `RenderEffect.createBlurEffect`
+ * at the level of the whole View (API 31+). For API 26–30 there is a `BlurMaskFilter` fallback.
  *
- * Анимация самоподдерживается через `postInvalidateOnAnimation()` и останавливается,
- * когда View отсоединяется от окна.
+ * The animation is self-sustaining via `postInvalidateOnAnimation()` and stops when the View is
+ * detached from the window.
  */
 class OrbRenderEffectView(context: Context) : View(context) {
 
@@ -40,7 +40,7 @@ class OrbRenderEffectView(context: Context) : View(context) {
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            // BlurMaskFilter корректнее работает на software-слое.
+            // BlurMaskFilter works more correctly on a software layer.
             setLayerType(LAYER_TYPE_SOFTWARE, null)
         }
     }
@@ -106,7 +106,7 @@ class OrbRenderEffectView(context: Context) : View(context) {
         postInvalidateOnAnimation()
     }
 
-    /** [harmonics] — тройки (амплитуда·доля радиуса, частота, скорость фазы). */
+    /** [harmonics] — triples of (amplitude·fraction of radius, frequency, phase speed). */
     private fun buildWobble(cx: Float, cy: Float, baseR: Float, t: Float, harmonics: FloatArray) {
         path.reset()
         val steps = 140

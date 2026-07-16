@@ -3,18 +3,18 @@ package com.onthecrow.cmp_animation_playground.playground.shader
 import com.onthecrow.cmp_animation_playground.playground.OrbShape
 
 /*
- * Общий исходник шейдера для всех GPU-бэкендов.
+ * Shared shader source for all GPU backends.
  *
- * Написан в «SkSL/AGSL»-словаре типов (float2, half3, half4 ...). AGSL — это диалект SkSL,
- * поэтому один и тот же текст компилируется и android.graphics.RuntimeShader (Android 33+),
- * и org.jetbrains.skia.RuntimeEffect (iOS/Skia) без изменений — см. [agslSkslSource].
+ * Written in the "SkSL/AGSL" type vocabulary (float2, half3, half4 ...). AGSL is a dialect of
+ * SkSL, so the exact same text compiles both with android.graphics.RuntimeShader (Android 33+)
+ * and with org.jetbrains.skia.RuntimeEffect (iOS/Skia) unchanged — see [agslSkslSource].
  *
- * Для OpenGL тот же [orbBody] оборачивается GLSL-заголовком с #define float2 vec2 и т.д.
- * (см. androidMain/OrbGlSurfaceView.glslSource) — логика 1:1, меняется только «шапка».
+ * For OpenGL the same [orbBody] is wrapped in a GLSL header with #define float2 vec2 and so on
+ * (see androidMain/OrbGlSurfaceView.glslSource) — the logic is 1:1, only the "header" changes.
  *
- * Контракт: объявлены uniform'ы `float2 iResolution` и `float iTime`; функция
- * `half4 orbMain(float2 fragCoord, float2 iResolution, float iTime)` возвращает непрозрачный
- * цвет (тёмный фон + свечение орба), поэтому альфа-композитинг/premultiply не задействованы.
+ * Contract: the uniforms `float2 iResolution` and `float iTime` are declared; the function
+ * `half4 orbMain(float2 fragCoord, float2 iResolution, float iTime)` returns an opaque color
+ * (dark background + orb glow), so alpha compositing/premultiply are not involved.
  */
 
 private const val HELPERS = """
@@ -116,9 +116,9 @@ private fun shapeBody(shape: OrbShape): String = when (shape) {
 }
 
 /**
- * Диалект-нейтральное тело: хелперы + `orbMain`, использующее только типы float2/half3/half4,
- * общие для SkSL, AGSL и (через #define) GLSL. Все числовые литералы — с плавающей точкой,
- * чтобы одинаково компилироваться строгим GLSL ES.
+ * Dialect-neutral body: helpers + `orbMain`, using only the float2/half3/half4 types that are
+ * common to SkSL, AGSL and (via #define) GLSL. All numeric literals are floating-point so that
+ * they compile identically under strict GLSL ES.
  */
 fun orbBody(shape: OrbShape): String = HELPERS + """
 half4 orbMain(float2 fragCoord, float2 iResolution, float iTime) {
@@ -131,7 +131,7 @@ ${shapeBody(shape)}
 }
 """
 
-/** Полный исходник для AGSL (Android) и SkSL/Skia (iOS) — они здесь идентичны. */
+/** Full source for AGSL (Android) and SkSL/Skia (iOS) — they are identical here. */
 fun agslSkslSource(shape: OrbShape): String = """
 uniform float2 iResolution;
 uniform float iTime;

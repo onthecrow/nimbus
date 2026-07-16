@@ -31,22 +31,22 @@ import kotlin.math.sin
 private const val TWO_PI = 6.2831855f
 private const val PI_F = 3.1415926f
 
-/** Максимум слотов — совпадает с длиной цикла в [spikeMorphShaderSource]. */
+/** Maximum number of slots — matches the loop length in [spikeMorphShaderSource]. */
 private const val MAX_SLOTS = 20
 
 /**
- * Круглая кнопка со слоями «пиков», у которых КОЛИЧЕСТВО спайков плавно морфится между
- * [SpikeMorphLayer.minSpikes] и [SpikeMorphLayer.maxSpikes].
+ * A round button with layers of "peaks" whose SPIKE COUNT smoothly morphs between
+ * [SpikeMorphLayer.minSpikes] and [SpikeMorphLayer.maxSpikes].
  *
- * Позиция каждого спайка задаётся накопленным весом (а не фиксированным слотом): угловая
- * ширина «кармана» ∝ вес слота, поэтому исчезающий спайк схлопывается в ноль и соседи
- * затягивают дыру — без пустот. Присутствие/количество и индивидуальная высота разведены
- * (countSpeed и sizeSpeed), спайки появляются/исчезают строго на высоте 0.
+ * Each spike's position is driven by an accumulated weight (rather than a fixed slot): the angular
+ * width of a "pocket" is ∝ the slot's weight, so a vanishing spike collapses to zero and its
+ * neighbours close the gap — no empty spots. Presence/count and individual height are decoupled
+ * (countSpeed and sizeSpeed); spikes appear/disappear strictly at height 0.
  *
- * Все три анимации принимают интерполятор ([Easing], тот что внутри `tween`):
- * - [countEasing] — тайминг морфа количества (в Canvas и в шейдере);
- * - [rotationEasing] — нелинейность вращения (по оборотам; Linear = равномерно; везде);
- * - [sizeEasing] — форма «прорастания» спайка (полноценно в Canvas; в шейдере — smoothstep).
+ * All three animations take an interpolator ([Easing], the one you pass inside `tween`):
+ * - [countEasing] — timing of the count morph (both in Canvas and in the shader);
+ * - [rotationEasing] — rotation non-linearity (per revolution; Linear = uniform; everywhere);
+ * - [sizeEasing] — the shape of a spike "sprouting" (fully in Canvas; smoothstep in the shader).
  */
 @Composable
 fun SpikyMorphButton(
@@ -80,14 +80,14 @@ fun SpikyMorphButton(
             layers.forEachIndexed { index, layer ->
                 val maxSpikes = layer.maxSpikes.coerceIn(1, MAX_SLOTS)
 
-                // Вращение с Easing (по оборотам) + свёртка в [0, 2π).
+                // Rotation with Easing (per revolution) + wrap into [0, 2π).
                 val revAbs = abs(time * layer.rotationSpeed) / TWO_PI
                 val easedRev = floor(revAbs) + rotationEasing.transform(revAbs - floor(revAbs))
                 val dir = if (layer.rotationSpeed >= 0f) 1f else -1f
                 var rotation = dir * TWO_PI * easedRev + index * 0.6f
                 rotation -= TWO_PI * floor(rotation / TWO_PI)
 
-                // Морф количества: bias едет между biasLow (≈minSpikes) и 1 (=maxSpikes) через Easing.
+                // Count morph: bias travels between biasLow (≈minSpikes) and 1 (=maxSpikes) via Easing.
                 val fMin = layer.minSpikes.coerceIn(0, maxSpikes).toFloat() / maxSpikes
                 val biasLow = -cos(PI.toFloat() * fMin)
                 val tri = triangleWave(time * layer.countSpeed + index * 0.33f)
@@ -130,7 +130,7 @@ fun SpikyMorphButton(
     }
 }
 
-/** Треугольная волна 0→1→0 с периодом 1 по [phase]. */
+/** Triangle wave 0→1→0 with period 1 over [phase]. */
 private fun triangleWave(phase: Float): Float {
     val f = phase - floor(phase)
     return 1f - abs(1f - 2f * f)
@@ -141,9 +141,9 @@ private fun frac(x: Float): Float = x - floor(x)
 private fun midpoint(a: Offset, b: Offset): Offset = Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f)
 
 /**
- * Canvas-версия морф-слоя. Та же cumulative-раскладка, что в шейдере: вес слота задаёт ширину
- * его углового кармана, поэтому исчезающие спайки не оставляют дыр. [sizeEasing] применяется
- * к «прорастанию» спайка (в шейдере на этом месте smoothstep).
+ * Canvas version of the morph layer. Same cumulative layout as in the shader: a slot's weight sets
+ * the width of its angular pocket, so vanishing spikes leave no gaps behind. [sizeEasing] is
+ * applied to the spike's "sprouting" (the shader has a smoothstep in that spot).
  */
 private fun DrawScope.drawMorphLayer(
     center: Offset,
@@ -160,7 +160,7 @@ private fun DrawScope.drawMorphLayer(
     color: Color,
     alpha: Float,
 ) {
-    // Веса и индивидуальные размеры слотов — один раз на кадр.
+    // Slot weights and individual slot sizes — computed once per frame.
     val weights = FloatArray(maxSpikes)
     val sizes = FloatArray(maxSpikes)
     var total = 0f
@@ -168,7 +168,7 @@ private fun DrawScope.drawMorphLayer(
         val phaseA = TWO_PI * frac(i * 0.6180339f)
         val phaseB = TWO_PI * frac(i * 0.7548777f)
         val raw = (sin(countSpeed * time + phaseA) + bias).coerceIn(0f, 1f)
-        // smootherstep — тот же сглаженный вес, что в шейдере (плавное появление/схлопывание).
+        // smootherstep — the same smoothed weight as in the shader (smooth appearance/collapse).
         val sw = raw * raw * raw * (raw * (raw * 6f - 15f) + 10f)
         weights[i] = sw
         sizes[i] = 0.65f + 0.35f * sin(sizeSpeed * time + phaseB)

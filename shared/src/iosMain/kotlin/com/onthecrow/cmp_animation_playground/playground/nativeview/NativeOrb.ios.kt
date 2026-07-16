@@ -14,10 +14,10 @@ import androidx.compose.ui.unit.sp
 import com.onthecrow.cmp_animation_playground.playground.OrbShape
 
 /*
- * RenderEffect и OpenGL/GLSurfaceView — это API платформы Android (android.view.View,
- * android.graphics.RenderEffect, android.opengl.GLSurfaceView). Прямых аналогов в CMP/iOS нет
- * (теоретически можно UIKitView + Metal, но это уже другая технология), поэтому на iOS
- * показываем честную заглушку.
+ * RenderEffect and OpenGL/GLSurfaceView are Android platform APIs (android.view.View,
+ * android.graphics.RenderEffect, android.opengl.GLSurfaceView). There are no direct analogs in
+ * CMP/iOS (in theory UIKitView + Metal would work, but that is already a different technology),
+ * so on iOS we show an honest placeholder.
  */
 
 @Composable

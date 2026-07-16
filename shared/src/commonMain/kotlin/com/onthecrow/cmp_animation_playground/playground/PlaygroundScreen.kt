@@ -33,8 +33,8 @@ private val TitleColor = Color(0xFFEDEDF5)
 private val SubtitleColor = Color(0xFF8A8AA0)
 
 /**
- * Экран-«витрина»: вертикальная Column, где для каждой из четырёх форм показаны
- * все четыре рендерера сеткой 2×2.
+ * Showcase screen: a vertical Column where, for each of the four shapes, all four
+ * renderers are shown in a 2×2 grid.
  */
 @Composable
 fun PlaygroundScreen(modifier: Modifier = Modifier) {

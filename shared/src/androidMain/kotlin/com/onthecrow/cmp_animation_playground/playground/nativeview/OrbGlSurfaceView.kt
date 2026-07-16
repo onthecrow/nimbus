@@ -10,11 +10,11 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
 /**
- * Настоящий OpenGL ES: полноэкранный фрагментный шейдер в [GLSurfaceView] (GLES 3.0).
+ * Real OpenGL ES: a full-screen fragment shader in a [GLSurfaceView] (GLES 3.0).
  *
- * Тот же самый [orbBody] (что и AGSL/SkSL), но обёрнутый GLSL-заголовком с `#define float2 vec2`
- * и т.п. — логика орба идентична, отличается только «диалектная шапка». Полноэкранный
- * треугольник генерируется из `gl_VertexID` без VBO.
+ * The very same [orbBody] (as in AGSL/SkSL), but wrapped in a GLSL header with
+ * `#define float2 vec2` and so on — the orb logic is identical, only the "dialect header"
+ * differs. The full-screen triangle is generated from `gl_VertexID` without a VBO.
  */
 class OrbGlSurfaceView(context: Context, shape: OrbShape) : GLSurfaceView(context) {
 
@@ -95,7 +95,7 @@ void main() {
             return id
         }
 
-        /** GLSL-обёртка над общим [orbBody]: диалектные #define + flip Y (GL — снизу вверх). */
+        /** GLSL wrapper over the shared [orbBody]: dialect #defines + Y flip (GL is bottom-up). */
         private fun glslSource(shape: OrbShape): String =
             "#version 300 es\n" +
                 "precision highp float;\n" +

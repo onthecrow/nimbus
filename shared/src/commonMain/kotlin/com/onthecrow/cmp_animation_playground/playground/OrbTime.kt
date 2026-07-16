@@ -8,9 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 
 /**
- * Единый источник времени (в секундах) для всех Compose-рендереров. Использует кадровый
- * колбэк аниматора, поэтому синхронизировано с частотой кадров и корректно замирает,
- * когда анимации системно выключены.
+ * A single source of time (in seconds) for all Compose renderers. Uses the animator's frame
+ * callback, so it is synchronized with the frame rate and correctly freezes when animations
+ * are disabled system-wide.
  */
 @Composable
 fun rememberOrbTime(): State<Float> {

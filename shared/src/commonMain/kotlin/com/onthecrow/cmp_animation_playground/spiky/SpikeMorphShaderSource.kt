@@ -1,18 +1,18 @@
 package com.onthecrow.cmp_animation_playground.spiky
 
 /*
- * AGSL/SkSL для морф-кнопки. Спайки НЕ на фиксированных слотах: угловая ширина «кармана»
- * каждого слота пропорциональна его весу w, поэтому исчезающий спайк (w→0) схлопывается в ноль
- * и соседи затягивают дыру — без пустот.
+ * AGSL/SkSL for the morph button. The spikes are NOT on fixed slots: the angular width of each
+ * slot's "pocket" is proportional to its weight w, so a disappearing spike (w→0) collapses to zero
+ * and the neighbours close the hole — no gaps.
  *
- *   w_i    = clamp(sin(iCountSpeed·t + phaseAᵢ) + iBias, 0, 1)  — присутствие/вес слота (морф количества);
- *   total  = Σ w_i;  положение по кругу p∈[0,1) → target = p·total;
- *   карман i занимает [acc, acc+w_i); within — координата внутри кармана [0,1);
- *   bump   = pow(sin(π·within), iExpo)  — форма спайка (0 на краях кармана → шов гладкий);
- *   sizeᵢ  = 0.65 + 0.35·sin(iSizeSpeed·t + phaseBᵢ)  — индивидуальная высота активных спайков.
+ *   w_i    = clamp(sin(iCountSpeed·t + phaseAᵢ) + iBias, 0, 1)  — slot presence/weight (count morph);
+ *   total  = Σ w_i;  position around the circle p∈[0,1) → target = p·total;
+ *   pocket i occupies [acc, acc+w_i); within — the coordinate inside the pocket [0,1);
+ *   bump   = pow(sin(π·within), iExpo)  — the spike shape (0 at the pocket edges → smooth seam);
+ *   sizeᵢ  = 0.65 + 0.35·sin(iSizeSpeed·t + phaseBᵢ)  — individual height of the active spikes.
  *
- * Высота = iMaxPeakH · sizeᵢ · smoothstep(w_i) · bump → спайк появляется/исчезает на высоте 0.
- * MAX_SLOTS = 20 (const в цикле); iMaxSpikes ≤ 20. iBias/iRotation считаются на CPU с учётом Easing.
+ * Height = iMaxPeakH · sizeᵢ · smoothstep(w_i) · bump → a spike appears/disappears at height 0.
+ * MAX_SLOTS = 20 (const in the loop); iMaxSpikes ≤ 20. iBias/iRotation are computed CPU-side with Easing.
  */
 
 private const val MORPH_CORE = """
@@ -36,14 +36,14 @@ float slotWeight(int i) {
     float active = step(fi + 0.5, iMaxSpikes);
     float phaseA = 6.2831853 * fract(fi * 0.6180339);
     float raw = clamp(sin(iCountSpeed * iTime + phaseA) + iBias, 0.0, 1.0);
-    // smootherstep: нулевые скорость И ускорение на краях 0/1 → карман плавно растёт/схлопывается,
-    // соседи разъезжаются/съезжаются без рывка.
+    // smootherstep: zero velocity AND acceleration at the 0/1 edges → the pocket grows/collapses
+    // smoothly, and the neighbours spread apart/close in without a jerk.
     float sw = raw * raw * raw * (raw * (raw * 6.0 - 15.0) + 10.0);
     return active * sw;
 }
 
 float spikeEdge(float ang, float rad) {
-    // Дешёвый ранний выход вне кольца со спайками (под кнопкой / далеко снаружи).
+    // Cheap early-out outside the ring with the spikes (under the button / far outside).
     if (rad < iBaseR - iMaxPeakH - 1.0 || rad > iBaseR + iMaxPeakH + iButtonR) {
         return iBaseR;
     }
@@ -62,11 +62,11 @@ float spikeEdge(float ang, float rad) {
         float sizeOsc = 0.65 + 0.35 * sin(iSizeSpeed * iTime + phaseB);
         float inCell = step(acc, target) * step(target, acc + w) * step(0.00001, w);
         float within = (target - acc) / max(w, 0.00001);
-        // Вариант B: у узких карманов (малый w — появление/исчезновение) снижаем экспоненту →
-        // вершина бугра становится круглой/плоской, а не острой. w=1 → полная острота iExpo.
+        // Variant B: for narrow pockets (small w — appearing/disappearing) we lower the exponent →
+        // the bump's tip becomes round/flat rather than sharp. w=1 → the full iExpo sharpness.
         float expoEff = mix(0.6, iExpo, w * w);
         float bump = pow(max(sin(3.1415926 * within), 0.0), expoEff);
-        // Высота через доп. smoothstep(w) — падает быстрее ширины кармана (∝ w).
+        // Height via an extra smoothstep(w) — falls off faster than the pocket width (∝ w).
         float h = iMaxPeakH * sizeOsc * smoothstep(0.0, 1.0, w) * bump;
         extra = mix(extra, h, inCell);
         acc += w;
@@ -123,7 +123,7 @@ half4 main(float2 fragCoord) {
 }
 """
 
-/** Полный исходник шейдера морфа для эффекта (для [SpikeEffect.CANVAS] шейдер не используется). */
+/** The full morph shader source for the effect (for [SpikeEffect.CANVAS] no shader is used). */
 fun spikeMorphShaderSource(effect: SpikeEffect): String = MORPH_CORE + when (effect) {
     SpikeEffect.GLOW -> GLOW_MAIN
     SpikeEffect.BLUR -> BLUR_MAIN

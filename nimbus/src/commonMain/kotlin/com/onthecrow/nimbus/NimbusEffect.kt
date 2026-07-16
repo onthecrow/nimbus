@@ -1,13 +1,13 @@
 package com.onthecrow.nimbus
 
-/** Визуальный стиль свечения вокруг формы. */
+/** Visual style used to shade the spikes. */
 enum class NimbusEffect {
-    /** Мягкое аддитивное свечение с лёгкой пульсацией. */
+    /** Soft additive light around the spikes, with a gentle overall pulse. */
     GLOW,
 
-    /** Размытая кромка без бликов. */
+    /** Softly blurred edges, without the additive light. */
     BLUR,
 
-    /** Голографическая иридесценция (перелив по углу/радиусу). */
+    /** Iridescent sheen that shifts hue along the ring and drifts over time. */
     HOLO,
 }

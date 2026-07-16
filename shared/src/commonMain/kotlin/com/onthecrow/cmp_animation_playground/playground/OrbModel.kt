@@ -3,8 +3,8 @@ package com.onthecrow.cmp_animation_playground.playground
 import androidx.compose.ui.graphics.Color
 
 /**
- * Четыре «похожих, но разных» анимации орба. Каждая рисуется всеми доступными рендерерами,
- * поэтому геометрия/цвета держатся максимально одинаковыми между Canvas / шейдером / GL.
+ * Four "similar but different" orb animations. Each one is drawn by every available renderer,
+ * so the geometry/colors are kept as close as possible between Canvas / shader / GL.
  */
 enum class OrbShape(val title: String) {
     RING("Кольцо"),
@@ -14,12 +14,12 @@ enum class OrbShape(val title: String) {
 }
 
 /**
- * Технологии рендеринга.
+ * Rendering technologies.
  *
- * - [CANVAS] — Compose Canvas + математика, чистый commonMain, работает везде.
- * - [SHADER] — GPU-шейдер: AGSL (Android 33+) / Skia RuntimeEffect (iOS). Общий исходник.
- * - [RENDER_EFFECT] — кастомный android.view.View + RenderEffect. Только Android.
- * - [OPENGL] — GLSurfaceView + GLSL ES. Только Android.
+ * - [CANVAS] — Compose Canvas + math, pure commonMain, works everywhere.
+ * - [SHADER] — GPU shader: AGSL (Android 33+) / Skia RuntimeEffect (iOS). Shared source.
+ * - [RENDER_EFFECT] — custom android.view.View + RenderEffect. Android only.
+ * - [OPENGL] — GLSurfaceView + GLSL ES. Android only.
  */
 enum class OrbRenderer(val title: String, val subtitle: String) {
     CANVAS("Canvas + math", "commonMain · всё"),
@@ -28,13 +28,13 @@ enum class OrbRenderer(val title: String, val subtitle: String) {
     OPENGL("OpenGL ES", "GLSurfaceView · Android"),
 }
 
-/** Неоновая палитра со скриншотов. Те же значения зашиты в шейдерах ([orbBody]). */
+/** Neon palette from the screenshots. The same values are hardcoded in the shaders ([orbBody]). */
 val OrbPalette = listOf(
-    Color(0xFF4FC3F7), // голубой
-    Color(0xFF7C4DFF), // фиолетовый
-    Color(0xFFE040FB), // маджента
-    Color(0xFF18FFFF), // циан
+    Color(0xFF4FC3F7), // light blue
+    Color(0xFF7C4DFF), // purple
+    Color(0xFFE040FB), // magenta
+    Color(0xFF18FFFF), // cyan
 )
 
-/** Тёмный фон ячейки — согласован с `bg` внутри шейдеров. */
+/** Dark cell background — kept in sync with `bg` inside the shaders. */
 val OrbBackground = Color(0xFF0B0B14)

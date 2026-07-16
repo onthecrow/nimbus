@@ -2,31 +2,31 @@ package com.onthecrow.cmp_animation_playground.spiky
 
 import androidx.compose.ui.graphics.Color
 
-/** Режим движения спайков слоя (Вариант A). */
+/** Motion mode for a layer's spikes (Variant A). */
 enum class SpikeMotionMode {
-    /** Все спайки жёстко вращаются в одну сторону с одной скоростью (как раньше). */
+    /** All spikes rotate rigidly in the same direction at the same speed (as before). */
     RIGID,
 
-    /** Каждый спайк движется сам по себе (ограниченное блуждание вокруг своего слота),
-     *  нормализация по периметру сохраняется приблизительно. */
+    /** Each spike moves on its own (bounded wandering around its slot),
+     *  the normalization along the perimeter is preserved approximately. */
     INDEPENDENT,
 }
 
 /**
- * Слой для Варианта A (разделённые спайки-бугры). В отличие от [SpikeMorphLayer], ширина спайка
- * НЕ зависит от «кармана»: у каждого своя нормальная ширина (по числу спайков), позиции
- * нормализованы по периметру с допуском [jitter], новые спайки появляются МЕЖДУ существующими.
+ * A layer for Variant A (separated spike bumps). Unlike [SpikeMorphLayer], the spike width does NOT
+ * depend on a "pocket": each spike has its own normal width (from the spike count), positions are
+ * normalized along the perimeter with a [jitter] tolerance, new spikes appear BETWEEN existing ones.
  *
- * @param minSpikes/maxSpikes диапазон количества (maxSpikes ≤ 20 — предел цикла шейдера)
- * @param maxPeakHeight макс. высота спайка (доля опорного размера формы)
- * @param countSpeed скорость появления/исчезновения (и перераспределения)
- * @param sizeSpeed скорость индивидуальной пульсации высоты
+ * @param minSpikes/maxSpikes count range (maxSpikes ≤ 20 — the shader loop limit)
+ * @param maxPeakHeight max spike height (fraction of the shape's reference size)
+ * @param countSpeed speed of appearance/disappearance (and of redistribution)
+ * @param sizeSpeed speed of the individual height pulsation
  * @param mode [SpikeMotionMode]
- * @param rotationSpeed скорость общего вращения (только для [SpikeMotionMode.RIGID]), рад/сек
- * @param wobbleAmount амплитуда независимого блуждания (доля межспайкового шага), для INDEPENDENT
- * @param wobbleSpeed скорость независимого блуждания, для INDEPENDENT
- * @param jitter «допуск» нормализации — статический разброс позиций (доля шага), оба режима
- * @param widthFactor ширина спайка относительно шага (1 — впритык, >1 — с перекрытием)
+ * @param rotationSpeed speed of the global rotation (only for [SpikeMotionMode.RIGID]), rad/s
+ * @param wobbleAmount amplitude of independent wandering (fraction of the inter-spike step), for INDEPENDENT
+ * @param wobbleSpeed speed of the independent wandering, for INDEPENDENT
+ * @param jitter normalization "tolerance" — static spread of positions (fraction of the step), both modes
+ * @param widthFactor spike width relative to the step (1 — flush, >1 — overlapping)
  */
 data class SpikeSeparatedLayer(
     val color: Color,
@@ -44,7 +44,7 @@ data class SpikeSeparatedLayer(
     val widthFactor: Float = 1.15f,
 )
 
-/** Дефолт: нижний слой жёстко вращается, верхний — блуждает независимо. */
+/** Default: the bottom layer rotates rigidly, the top one wanders independently. */
 val DefaultSeparatedLayers: List<SpikeSeparatedLayer> = listOf(
     SpikeSeparatedLayer(Color(0xFF4DD0E1), minSpikes = 5, maxSpikes = 9, maxPeakHeight = 0.42f, mode = SpikeMotionMode.RIGID, rotationSpeed = 0.18f, alpha = 0.80f),
     SpikeSeparatedLayer(Color(0xFF7C4DFF), minSpikes = 4, maxSpikes = 8, maxPeakHeight = 0.48f, mode = SpikeMotionMode.INDEPENDENT, wobbleAmount = 0.35f, wobbleSpeed = 0.6f, alpha = 0.75f),

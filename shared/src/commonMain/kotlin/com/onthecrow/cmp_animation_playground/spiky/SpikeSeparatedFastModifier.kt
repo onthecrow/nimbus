@@ -39,19 +39,19 @@ private const val TWO_PI_FAST = 6.2831855f
 private const val MAX_SLOTS_FAST = 20
 
 /**
- * ОПТИМИЗИРОВАННЫЙ вариант [spikySeparatedEffect] — визуально 1:1, но дешевле:
+ * An OPTIMIZED variant of [spikySeparatedEffect] — visually 1:1, but cheaper:
  *
- * 1. Кадровый цикл ПАУЗИТСЯ в простое: пока `!active` и прогресс ≈ 0, нода не перерисовывается
- *    (обычный [spikySeparatedEffect] дёргает invalidate 60 раз/сек даже выключенным). Время
- *    аккумулируется по дельтам, поэтому при повторном включении анимация продолжается без рывка.
- * 2. Быстрый шейдер [spikeSeparatedFastShaderSource]: ранний break при i≥maxSpikes и presence,
- *    посчитанный один раз (см. комментарии там) — тот же результат, меньше тригонометрии.
- * 3. `createOutline` кэшируется (пересчёт только при смене размера/формы/layoutDirection).
- * 4. ФОЛБЭК для Android < 33 (нет AGSL): рисуем спайки на Canvas + math (радиальная геометрия +
- *    дешёвое свечение радиальным градиентом). Похоже на SkSL-версию, но нарочно проще, чтобы не
- *    грузить CPU; фолбэк радиальный (лучше всего для круга), у форм — приближение.
+ * 1. The frame loop PAUSES while idle: as long as `!active` and progress ≈ 0, the node is not
+ *    redrawn (the regular [spikySeparatedEffect] fires invalidate 60 times/sec even when off). Time
+ *    is accumulated from deltas, so on re-activation the animation continues without a jump.
+ * 2. Fast shader [spikeSeparatedFastShaderSource]: an early break at i≥maxSpikes, and presence
+ *    computed once (see the comments there) — same result, less trigonometry.
+ * 3. `createOutline` is cached (recomputed only when size/shape/layoutDirection changes).
+ * 4. FALLBACK for Android < 33 (no AGSL): the spikes are drawn on Canvas + math (radial geometry +
+ *    a cheap glow via a radial gradient). Similar to the SkSL version, but deliberately simpler so
+ *    as not to load the CPU; the fallback is radial (best for a circle), approximate for shapes.
  *
- * Остальное API идентично [spikySeparatedEffect].
+ * The rest of the API is identical to [spikySeparatedEffect].
  */
 fun Modifier.spikySeparatedFastEffect(
     shape: Shape = RectangleShape,
@@ -108,7 +108,7 @@ private class SpikeSeparatedFastNode(
     private var progressJob: Job? = null
     private var loopJob: Job? = null
 
-    // Кэш createOutline (опт. #3): пересчёт только при смене размера/формы/направления.
+    // createOutline cache (opt. #3): recomputed only when size/shape/direction changes.
     private var cachedRadius = 0f
     private var cacheW = -1f
     private var cacheH = -1f
@@ -121,10 +121,10 @@ private class SpikeSeparatedFastNode(
     }
 
     /**
-     * Запускает кадровый цикл, если он не идёт, и держит его, пока эффект «жив»
-     * (включён / анимируется / ещё не растаял). В простое цикл сам завершается → нет лишних
-     * перерисовок. Время копится по дельтам в [timeSec] (нода-поле), поэтому при паузе анимация
-     * «замирает», а при возобновлении продолжается с того же места — без скачка фазы.
+     * Starts the frame loop if it isn't running, and keeps it going while the effect is "alive"
+     * (on / animating / not yet melted away). While idle the loop finishes on its own → no extra
+     * redraws. Time accumulates from deltas into [timeSec] (a node field), so on pause the
+     * animation "freezes" and on resume continues from the same spot — with no phase jump.
      */
     private fun ensureAnimating() {
         if (loopJob?.isActive == true) return
@@ -170,7 +170,7 @@ private class SpikeSeparatedFastNode(
             progressJob?.cancel()
             progressJob = coroutineScope.launch { progress.animateTo(if (newActive) 1f else 0f, activationSpec) }
         }
-        ensureAnimating() // перезапустит цикл, если включили после простоя
+        ensureAnimating() // restarts the loop if it was switched on after being idle
         invalidateDraw()
     }
 
@@ -178,7 +178,7 @@ private class SpikeSeparatedFastNode(
         shaders = if (effect != SpikeEffect.CANVAS && AgslShader.isSupported()) {
             List(layers.size) { AgslShader(spikeSeparatedFastShaderSource(effect)) }
         } else {
-            null // Android < 33 или CANVAS → фолбэк на Canvas + math
+            null // Android < 33 or CANVAS → fall back to Canvas + math
         }
     }
 
@@ -192,7 +192,7 @@ private class SpikeSeparatedFastNode(
         drawContent()
     }
 
-    /** Радиус скругления с кэшем (опт. #3). */
+    /** Corner radius with caching (opt. #3). */
     private fun ContentDrawScope.cornerRadius(scale: Float): Float {
         if (shapeDirty || size.width != cacheW || size.height != cacheH || cacheDir != layoutDirection) {
             cachedRadius = when (val outline = shape.createOutline(size, layoutDirection, this)) {
@@ -207,7 +207,7 @@ private class SpikeSeparatedFastNode(
         return cachedRadius
     }
 
-    // -------- GPU-путь (быстрый шейдер), визуально 1:1 с spikySeparatedEffect --------
+    // -------- GPU path (fast shader), visually 1:1 with spikySeparatedEffect --------
 
     private fun ContentDrawScope.drawSpikesShader(shaderList: List<AgslShader>, t: Float, activation: Float) {
         val halfW = size.width / 2f
@@ -265,7 +265,7 @@ private class SpikeSeparatedFastNode(
         }
     }
 
-    // -------- Canvas + math фолбэк (Android < 33): дёшево, без per-pixel blur --------
+    // -------- Canvas + math fallback (Android < 33): cheap, no per-pixel blur --------
 
     private fun ContentDrawScope.drawSpikesCanvas(t: Float, activation: Float) {
         val halfW = size.width / 2f
@@ -293,7 +293,7 @@ private class SpikeSeparatedFastNode(
             val bias = lerp(biasLow, 1f, countEasing.transform(tri))
             val mode = if (layer.mode == SpikeMotionMode.INDEPENDENT) 1f else 0f
 
-            // presence по слотам
+            // presence per slot
             val pres = FloatArray(maxSpikes)
             var total = 0f
             for (i in 0 until maxSpikes) {
@@ -308,7 +308,7 @@ private class SpikeSeparatedFastNode(
             val halfWidth = (spacing * 0.5f * layer.widthFactor).coerceAtLeast(0.0001f)
             val maxPeakPx = layer.maxPeakHeight * scale * activation
 
-            // центры и высоты спайков (та же математика, что в шейдере)
+            // spike centers and heights (the same math as in the shader)
             val centers = FloatArray(maxSpikes)
             val heights = FloatArray(maxSpikes)
             var prefix = 0f
@@ -325,7 +325,7 @@ private class SpikeSeparatedFastNode(
                 prefix += a
             }
 
-            // Дешёвое свечение: мягкий радиальный градиент (без per-pixel blur).
+            // Cheap glow: a soft radial gradient (no per-pixel blur).
             val k = intensity * layer.alpha * activation
             if (k > 0.01f && effect != SpikeEffect.CANVAS) {
                 val maxR = (baseR + maxPeakPx * 1.5f).coerceAtLeast(1f)
@@ -339,7 +339,7 @@ private class SpikeSeparatedFastNode(
                 drawCircle(halo, radius = maxR, center = center)
             }
 
-            // Заливка спайковой геометрии (граница = baseR + max по буграм).
+            // Fill of the spike geometry (boundary = baseR + max over the bumps).
             val samples = (maxSpikes * 18).coerceIn(96, 288)
             val path = Path()
             for (s in 0 until samples) {
@@ -375,7 +375,7 @@ private fun triangleWaveFast(phase: Float): Float {
 
 private fun fracF(x: Float): Float = x - floor(x)
 
-/** CPU-аналог hash11 из шейдера (для jitter/wobble фолбэка). */
+/** CPU equivalent of hash11 from the shader (for the jitter/wobble fallback). */
 private fun hash11F(p0: Float): Float {
     var p = fracF(p0 * 0.1031f)
     p *= p + 33.33f

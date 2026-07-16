@@ -1,14 +1,14 @@
 package com.onthecrow.cmp_animation_playground.spiky
 
 /*
- * AGSL/SkSL исходники слоя «пиков». Один слой на проход; слои композитятся друг на друга
- * штатным SrcOver Compose'а, поэтому альфа слоя работает и здесь.
+ * AGSL/SkSL sources for the "peaks" layer. One layer per pass; layers are composited on top of each
+ * other with Compose's standard SrcOver, so the layer alpha works here as well.
  *
- * Радиальный профиль пиков (валится к 0 в «ямках», к 1 в «пиках»); iExpo управляет остротой:
+ * Radial peak profile (falls to 0 in the "valleys", to 1 at the "peaks"); iExpo controls the sharpness:
  *   r(θ) = iBaseR + iPeakH · pow(0.5 + 0.5·cos(iPeakCount·(θ − iAngle)), iExpo)
- * iAngle = вращение + фазовый сдвиг слоя (чтобы пики одного попадали в ямки другого).
+ * iAngle = rotation + the layer's phase offset (so the peaks of one land in the valleys of another).
  *
- * Идентичен для AGSL и SkSL — AGSL это диалект SkSL.
+ * Identical for AGSL and SkSL — AGSL is a dialect of SkSL.
  */
 
 private const val CORE = """
@@ -30,7 +30,7 @@ float spikeEdge(float ang) {
 }
 """
 
-// Свечение: тело слоя + мягкий внешний additive-ореол с лёгкой пульсацией.
+// Glow: the layer body + a soft outer additive halo with a slight pulsation.
 private const val GLOW_MAIN = """
 half4 main(float2 fragCoord) {
     float2 uv = fragCoord - 0.5 * iResolution;
@@ -48,7 +48,7 @@ half4 main(float2 fragCoord) {
 }
 """
 
-// Размытие: очень широкий мягкий край (аналитический «туман»).
+// Blur: a very wide soft edge (an analytic "fog").
 private const val BLUR_MAIN = """
 half4 main(float2 fragCoord) {
     float2 uv = fragCoord - 0.5 * iResolution;
@@ -63,7 +63,7 @@ half4 main(float2 fragCoord) {
 }
 """
 
-// Иридесцентность: переливающийся hue (нефтяная плёнка) + яркий fresnel-ободок.
+// Iridescence: a shimmering hue (oil film) + a bright fresnel rim.
 private const val HOLO_MAIN = """
 half4 main(float2 fragCoord) {
     float2 uv = fragCoord - 0.5 * iResolution;
@@ -81,10 +81,10 @@ half4 main(float2 fragCoord) {
 }
 """
 
-/** Полный исходник шейдера для эффекта (для [SpikeEffect.CANVAS] шейдер не используется). */
+/** The full shader source for the effect (for [SpikeEffect.CANVAS] no shader is used). */
 fun spikeShaderSource(effect: SpikeEffect): String = CORE + when (effect) {
     SpikeEffect.GLOW -> GLOW_MAIN
     SpikeEffect.BLUR -> BLUR_MAIN
     SpikeEffect.HOLO -> HOLO_MAIN
-    SpikeEffect.CANVAS -> GLOW_MAIN // не используется, но пусть будет валидный источник
+    SpikeEffect.CANVAS -> GLOW_MAIN // not used, but let it be a valid source
 }

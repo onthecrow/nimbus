@@ -8,7 +8,7 @@ plugins {
 }
 
 kotlin {
-    // Обёртки OrbGpuShader реализованы через expect/actual class — глушим Beta-warning.
+    // The OrbGpuShader wrappers are implemented via expect/actual class — silence the Beta warning.
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
@@ -44,7 +44,7 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
         }
         commonMain.dependencies {
-            implementation("com.onthecrow:nimbus:0.1.0") // потребление опубликованного артефакта из mavenLocal
+            implementation("com.onthecrow:nimbus:0.1.0") // consuming the published artifact from mavenLocal
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)

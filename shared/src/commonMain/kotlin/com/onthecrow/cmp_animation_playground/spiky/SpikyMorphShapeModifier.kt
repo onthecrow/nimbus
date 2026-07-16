@@ -32,16 +32,16 @@ private const val TWO_PI_S = 6.2831855f
 private const val MAX_SLOTS_S = 20
 
 /**
- * Как [spikyMorphEffect], но эффект строится вокруг ПРОИЗВОЛЬНОЙ формы [shape] (прямоугольник,
- * скруглённый прямоугольник, круг, «таблетка») — спайки растут перпендикулярно её границе и
- * выходят за пределы ноды, не меняя её размера.
+ * Like [spikyMorphEffect], but the effect is built around an ARBITRARY [shape] (rectangle,
+ * rounded rectangle, circle, "pill") — the spikes grow perpendicular to its border and extend
+ * beyond the node's bounds without changing its size.
  *
- * Реализовано через SDF (см. [spikeShapeShaderSource]): аналитически поддержаны формы, чей
- * `createOutline` даёт `Outline.Rectangle`/`Outline.Rounded` (rect, rounded-rect, circle, pill).
- * Для `Outline.Generic` (произвольный Path) берётся ограничивающий прямоугольник.
+ * Implemented via an SDF (see [spikeShapeShaderSource]): shapes whose `createOutline` yields
+ * `Outline.Rectangle`/`Outline.Rounded` (rect, rounded-rect, circle, pill) are supported analytically.
+ * For `Outline.Generic` (an arbitrary Path) the bounding rectangle is used instead.
  *
- * ВНИМАНИЕ: передавайте тот же [shape], что и у самой кнопки, иначе спайки не совпадут с углами.
- * Эффект только на GPU (AGSL 33+/Skia); на Android < 33 не рисуется. Предки не должны клипать.
+ * WARNING: pass the same [shape] the button itself uses, otherwise the spikes won't match the corners.
+ * The effect is GPU-only (AGSL 33+/Skia); on Android < 33 it isn't drawn. Ancestors must not clip.
  */
 fun Modifier.spikyMorphShapeEffect(
     shape: Shape = RectangleShape,
@@ -149,7 +149,7 @@ private class SpikyMorphShapeNode(
     }
 
     private fun rebuildShaders() {
-        // Только GPU: у формы-эффекта нет Canvas-фолбэка.
+        // GPU only: the shape effect has no Canvas fallback.
         shaders = if (effect != SpikeEffect.CANVAS && AgslShader.isSupported()) {
             List(layers.size) { AgslShader(spikeShapeShaderSource(effect)) }
         } else {
@@ -171,12 +171,12 @@ private class SpikyMorphShapeNode(
         val halfH = size.height / 2f
         val scale = min(halfW, halfH)
         if (scale <= 0f) return
-        // Воротник в px (≥0), домноженный на активацию — растёт из края формы.
+        // Collar in px (≥0), multiplied by the activation — it grows out of the shape's edge.
         val collarPx = collar.toPx().coerceAtLeast(0f)
 
         val radius = when (val outline = shape.createOutline(size, layoutDirection, this)) {
             is Outline.Rounded -> outline.roundRect.topLeftCornerRadius.x.coerceIn(0f, scale)
-            else -> 0f // Rectangle или Generic (ограничивающий прямоугольник)
+            else -> 0f // Rectangle or Generic (bounding rectangle)
         }
 
         val expo = lerp(0.7f, 6f, sharpness.coerceIn(0f, 1f))
@@ -204,7 +204,7 @@ private class SpikyMorphShapeNode(
                 shader.setFloat2("iResolution", expW, expH)
                 shader.setFloat("iTime", t)
                 shader.setFloat3("iColor", layer.color.red, layer.color.green, layer.color.blue)
-                // Активация: альфа и высота спайков масштабируются прогрессом.
+                // Activation: alpha and spike height are scaled by the progress.
                 shader.setFloat("iAlpha", layer.alpha * activation)
                 shader.setFloat2("iHalfSize", halfW, halfH)
                 shader.setFloat("iRadius", radius)

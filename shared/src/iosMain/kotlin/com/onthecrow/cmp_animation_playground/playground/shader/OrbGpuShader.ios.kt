@@ -10,11 +10,13 @@ import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
 
 /**
- * iOS-реализация того же GPU-шейдера через Skia (Skiko лежит под капотом Compose Multiplatform).
- * AGSL — диалект SkSL, поэтому исходник [agslSkslSource] компилируется `RuntimeEffect` без правок.
+ * iOS implementation of the same GPU shader via Skia (Skiko sits under the hood of Compose
+ * Multiplatform). AGSL is a dialect of SkSL, so the [agslSkslSource] source compiles with
+ * `RuntimeEffect` without any edits.
  *
- * Рисуем прямо в нативный Skia-canvas (`canvas.nativeCanvas`) с Paint'ом, у которого выставлен
- * Skia-шейдер — так обходим несовместимость обёрток `androidx.compose.ui.graphics.Shader`.
+ * We draw straight into the native Skia canvas (`canvas.nativeCanvas`) with a Paint that has the
+ * Skia shader set on it — this works around the incompatibility of the
+ * `androidx.compose.ui.graphics.Shader` wrappers.
  */
 actual class OrbGpuShader internal constructor(source: String) {
     private val builder = RuntimeShaderBuilder(RuntimeEffect.makeForShader(source))

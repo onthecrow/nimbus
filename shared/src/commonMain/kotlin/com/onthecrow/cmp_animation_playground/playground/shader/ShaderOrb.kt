@@ -11,14 +11,14 @@ import com.onthecrow.cmp_animation_playground.playground.canvas.CanvasOrb
 import com.onthecrow.cmp_animation_playground.playground.rememberOrbTime
 
 /**
- * Рендерер на GPU-шейдере (AGSL на Android 33+, Skia RuntimeEffect на iOS).
- * Если шейдеры недоступны (Android 26–32) — прозрачно откатывается на [CanvasOrb].
+ * GPU-shader renderer (AGSL on Android 33+, Skia RuntimeEffect on iOS).
+ * If shaders are unavailable (Android 26–32) it transparently falls back to [CanvasOrb].
  */
 @Composable
 fun ShaderOrb(shape: OrbShape, modifier: Modifier = Modifier) {
     val gpu = remember(shape) { createOrbGpuShader(shape) }
     if (gpu == null) {
-        // Фолбэк для Android < 33: та же анимация средствами Compose Canvas.
+        // Fallback for Android < 33: the same animation done with Compose Canvas.
         CanvasOrb(shape, modifier)
         return
     }

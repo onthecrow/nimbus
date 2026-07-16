@@ -25,18 +25,18 @@ import kotlin.math.sin
 private const val TWO_PI = 6.2831855f
 
 /**
- * Круглая кнопка со слоями «пиков» (кривые Безье) вокруг неё.
+ * A round button with layers of "peaks" (Bezier curves) around it.
  *
- * Каждый слой — «цветок», у которого радиус колеблется между ямкой (iBaseR) и пиком.
- * Слои по умолчанию сдвинуты по фазе так, что пики одного попадают в ямки другого; каждый
- * вращается со своей скоростью и «дышит» высотой пиков между [SpikeLayer.minPeakHeight] и
- * [SpikeLayer.maxPeakHeight].
+ * Every layer is a "flower" whose radius oscillates between a valley (iBaseR) and a peak.
+ * By default the layers are phase-shifted so that the peaks of one land in the valleys of another;
+ * each rotates at its own speed and "breathes" its peak height between [SpikeLayer.minPeakHeight]
+ * and [SpikeLayer.maxPeakHeight].
  *
- * @param buttonColor цвет центральной кнопки
- * @param layers слои пиков (количество слоёв = размер списка)
- * @param peakCount плотность пиков — общая для всех слоёв (иначе пики/ямки не совпадут)
- * @param sharpness острота пиков 0..1 (0 — округлые лепестки, 1 — острые шипы)
- * @param effect способ отрисовки слоёв ([SpikeEffect])
+ * @param buttonColor color of the central button
+ * @param layers the peak layers (layer count = list size)
+ * @param peakCount peak density — shared by all layers (otherwise peaks/valleys won't line up)
+ * @param sharpness peak sharpness 0..1 (0 — rounded petals, 1 — sharp spikes)
+ * @param effect how the layers are drawn ([SpikeEffect])
  */
 @Composable
 fun SpikyButton(
@@ -61,12 +61,12 @@ fun SpikyButton(
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val buttonDiameter = minOf(maxWidth, maxHeight) * 0.52f
 
-        // Слои пиков рисуются позади кнопки, на всю площадь ячейки.
+        // The peak layers are drawn behind the button, across the whole area of the cell.
         Canvas(Modifier.matchParentSize()) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val buttonR = buttonDiameter.toPx() / 2f
-            // Долина пиков лежит чуть ЗА краем кнопки, поэтому основания пиков образуют
-            // видимый связующий «воротник» — пики соединены друг с другом у основания.
+            // The valley of the peaks sits slightly BEYOND the button's edge, so the peak bases form
+            // a visible connecting "collar" — the peaks are joined to one another at their base.
             val baseR = buttonR * 1.06f
             layers.forEachIndexed { index, layer ->
                 val rotation = time * layer.rotationSpeed
@@ -108,7 +108,7 @@ fun SpikyButton(
     }
 }
 
-/** Гладкий замкнутый «цветок» через квадратичные кривые Безье (по средним точкам семплов). */
+/** A smooth closed "flower" built from quadratic Bezier curves (through the sample midpoints). */
 private fun DrawScope.drawSpikeLayer(
     center: Offset,
     baseR: Float,

@@ -5,7 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.onthecrow.cmp_animation_playground.playground.OrbShape
 
-/** Встраиваем кастомный [OrbRenderEffectView] в Compose через AndroidView-интероп. */
+/** Embeds the custom [OrbRenderEffectView] into Compose via the AndroidView interop. */
 @Composable
 actual fun RenderEffectOrb(shape: OrbShape, modifier: Modifier) {
     AndroidView(
@@ -15,7 +15,7 @@ actual fun RenderEffectOrb(shape: OrbShape, modifier: Modifier) {
     )
 }
 
-/** Встраиваем [OrbGlSurfaceView]; при выходе из композиции ставим GL-поток на паузу. */
+/** Embeds [OrbGlSurfaceView]; pauses the GL thread when leaving the composition. */
 @Composable
 actual fun OpenGlOrb(shape: OrbShape, modifier: Modifier) {
     AndroidView(

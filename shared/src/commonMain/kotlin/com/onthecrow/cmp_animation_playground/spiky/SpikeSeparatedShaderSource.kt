@@ -1,18 +1,18 @@
 package com.onthecrow.cmp_animation_playground.spiky
 
 /*
- * Вариант A: РАЗДЕЛЁННЫЕ спайки. Каждый спайк — отдельный бугор со СВОЕЙ шириной (не зависит от
- * «кармана»), граница = max по всем буграм. Ширина = нормальный шаг (2π/число·widthFactor),
- * поэтому появляющийся спайк сразу нормальной ширины и растёт только в высоту → острых нет.
+ * Variant A: SEPARATED spikes. Each spike is a standalone bump with its OWN width (independent of
+ * the "pocket"), the boundary = max over all bumps. Width = the normal step (2π/count·widthFactor),
+ * so an appearing spike is immediately of normal width and only grows in height → no sharp ones.
  *
- * Центр спайка = позиция по накопленному присутствию (как в cumulative-модели) → новые спайки
- * появляются МЕЖДУ существующими, а соседи плавно разъезжаются. Плюс:
- *   - jitter (статический разброс, доля шага) — нормализация «с допуском», без ровной решётки;
- *   - режим RIGID (iMode=0): общий поворот iRotation;
- *   - режим INDEPENDENT (iMode=1): у каждого своё ограниченное блуждание (нормализация ~сохраняется).
+ * The spike centre = the position by accumulated presence (as in the cumulative model) → new spikes
+ * appear BETWEEN the existing ones, and the neighbours smoothly spread apart. Plus:
+ *   - jitter (static spread, fraction of the step) — normalization "with tolerance", no even grid;
+ *   - RIGID mode (iMode=0): a global rotation iRotation;
+ *   - INDEPENDENT mode (iMode=1): each has its own bounded wandering (normalization is ~preserved).
  *
- * Форма — через SDF (sdRoundBox): rect / rounded-rect / circle / pill. Позиция вдоль периметра —
- * по углу от центра. iMaxSpikes ≤ 20 (предел цикла).
+ * The shape — via an SDF (sdRoundBox): rect / rounded-rect / circle / pill. The position along the
+ * perimeter — by the angle from the centre. iMaxSpikes ≤ 20 (loop limit).
  */
 
 private const val SEPARATED_CORE = """
@@ -31,12 +31,12 @@ uniform float iCountSpeed;
 uniform float iMaxSpikes;
 uniform float iIntensity;
 uniform float iMode;        // 0 = RIGID, 1 = INDEPENDENT
-uniform float iRotation;    // общий поворот (RIGID)
-uniform float iJitter;      // разброс позиций (доля шага)
-uniform float iWobbleAmp;   // амплитуда блуждания (доля шага, INDEPENDENT)
-uniform float iWobbleSpeed; // скорость блуждания (INDEPENDENT)
-uniform float iWidthK;      // ширина спайка относительно шага
-uniform float iCollar;      // ширина связующего кольца (px), уже домножена на прогресс активации
+uniform float iRotation;    // global rotation (RIGID)
+uniform float iJitter;      // spread of positions (fraction of the step)
+uniform float iWobbleAmp;   // wandering amplitude (fraction of the step, INDEPENDENT)
+uniform float iWobbleSpeed; // wandering speed (INDEPENDENT)
+uniform float iWidthK;      // spike width relative to the step
+uniform float iCollar;      // connecting ring width (px), already multiplied by the activation progress
 
 float sdRoundBox(float2 p, float2 b, float r) {
     float2 q = abs(p) - b + r;
@@ -59,24 +59,24 @@ float slotPresence(int i) {
     return active * sw;
 }
 
-// Макс. вклад бугра (0..iMaxPeakH) в угле ang.
+// Max bump contribution (0..iMaxPeakH) at angle ang.
 float spikeHeightAt(float ang) {
     float total = 0.0;
     for (int i = 0; i < 20; i++) { total += slotPresence(i); }
     if (total < 0.0001) return 0.0;
-    float spacing = 6.2831853 / total;          // нормальный шаг между спайками
+    float spacing = 6.2831853 / total;          // the normal step between spikes
     float halfWidth = spacing * 0.5 * iWidthK;
     float maxH = 0.0;
     float prefix = 0.0;
     for (int i = 0; i < 20; i++) {
         float a = slotPresence(i);
         float fi = float(i);
-        float baseAngle = 6.2831853 * (prefix + a * 0.5) / total;   // позиция по накопл. присутствию
+        float baseAngle = 6.2831853 * (prefix + a * 0.5) / total;   // position by accumulated presence
         float jit = (hash11(fi + 1.7) * 2.0 - 1.0) * iJitter * spacing;
         float wob = sin(iWobbleSpeed * iTime * (0.5 + hash11(fi)) + hash11(fi + 4.1) * 6.2831853) * iWobbleAmp * spacing;
         float center = baseAngle + (1.0 - iMode) * iRotation + jit + iMode * wob;
         float dA = ang - center;
-        dA = dA - 6.2831853 * floor((dA + 3.1415926) / 6.2831853);  // в [-π, π]
+        dA = dA - 6.2831853 * floor((dA + 3.1415926) / 6.2831853);  // into [-π, π]
         float x = dA / max(halfWidth, 0.0001);
         float bump = (abs(x) < 1.0) ? pow(max(cos(1.5707963 * x), 0.0), iExpo) : 0.0;
         float phaseB = 6.2831853 * fract(fi * 0.7548777);
@@ -149,7 +149,7 @@ half4 main(float2 fragCoord) {
 }
 """
 
-/** Полный исходник шейдера Варианта A для эффекта. */
+/** The full Variant A shader source for the effect. */
 fun spikeSeparatedShaderSource(effect: SpikeEffect): String = SEPARATED_CORE + when (effect) {
     SpikeEffect.GLOW -> GLOW_MAIN
     SpikeEffect.BLUR -> BLUR_MAIN
