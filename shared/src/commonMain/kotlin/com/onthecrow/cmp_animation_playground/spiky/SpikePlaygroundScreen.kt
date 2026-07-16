@@ -1,8 +1,10 @@
 package com.onthecrow.cmp_animation_playground.spiky
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +21,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -191,6 +197,29 @@ fun SpikePlaygroundScreen(modifier: Modifier = Modifier) {
                     layers = SeparatedIndependentLayers,
                     effect = SpikeEffect.GLOW,
                     effectIntensity = 1f,
+                ),
+        ) {}
+        Spacer(Modifier.height(48.dp))
+        Label("Индикатор активности (тап по кнопке — плавно вкл/выкл)")
+        Spacer(Modifier.height(52.dp))
+        var indicatorActive by remember { mutableStateOf(false) }
+        val indicatorColor by animateColorAsState(
+            targetValue = if (indicatorActive) Color(0xFF4DD0E1) else Color(0xFF20202C),
+            animationSpec = tween(700),
+        )
+        Surface(
+            onClick = { indicatorActive = !indicatorActive },
+            shape = CircleShape,
+            color = indicatorColor,
+            modifier = Modifier
+                .size(120.dp)
+                .spikySeparatedEffect(
+                    shape = CircleShape,
+                    active = indicatorActive,
+                    layers = SeparatedRigidLayers,
+                    effect = SpikeEffect.GLOW,
+                    effectIntensity = 1f,
+                    activationSpec = tween(700),
                 ),
         ) {}
         Spacer(Modifier.height(80.dp))

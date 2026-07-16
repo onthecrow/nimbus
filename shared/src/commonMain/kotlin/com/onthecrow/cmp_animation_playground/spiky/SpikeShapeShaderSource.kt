@@ -30,6 +30,7 @@ uniform float iSizeSpeed;
 uniform float iCountSpeed;
 uniform float iMaxSpikes;
 uniform float iIntensity;
+uniform float iCollar;      // ширина связующего кольца (px), уже домножена на прогресс активации
 
 float sdRoundBox(float2 p, float2 b, float r) {
     float2 q = abs(p) - b + r;
@@ -76,7 +77,7 @@ private const val GLOW_MAIN = """
 half4 main(float2 fragCoord) {
     float2 p = fragCoord - 0.5 * iResolution;
     float d = sdRoundBox(p, iHalfSize, iRadius);
-    float collar = iScale * 0.06;
+    float collar = iCollar;
     float sh = 0.0;
     if (d > -2.0 && d < iMaxPeakH + collar + iScale) {
         sh = spikeHeightAt(atan(p.y, p.x));
@@ -97,7 +98,7 @@ private const val BLUR_MAIN = """
 half4 main(float2 fragCoord) {
     float2 p = fragCoord - 0.5 * iResolution;
     float d = sdRoundBox(p, iHalfSize, iRadius);
-    float collar = iScale * 0.06;
+    float collar = iCollar;
     float sh = 0.0;
     if (d > -2.0 && d < iMaxPeakH + collar + iScale) {
         sh = spikeHeightAt(atan(p.y, p.x));
@@ -115,7 +116,7 @@ half4 main(float2 fragCoord) {
     float2 p = fragCoord - 0.5 * iResolution;
     float d = sdRoundBox(p, iHalfSize, iRadius);
     float ang = atan(p.y, p.x);
-    float collar = iScale * 0.06;
+    float collar = iCollar;
     float sh = 0.0;
     if (d > -2.0 && d < iMaxPeakH + collar + iScale) {
         sh = spikeHeightAt(ang);
