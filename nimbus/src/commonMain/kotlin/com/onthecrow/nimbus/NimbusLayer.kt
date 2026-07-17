@@ -72,7 +72,7 @@ data class NimbusLayer(
     val jitter: Float = 0.12f,
     val widthFactor: Float = 1.15f,
 ) {
-    companion object {
+    internal companion object {
         /**
          * What `Modifier.nimbus` falls back to when no layers are given: a rotating layer
          * underneath and a freely drifting one on top.
