@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Only exists to colour the starting window. Everything else is inherited from the platform
+      theme the app used before, so nothing about the running UI changes.
+
+      windowBackground is what the system paints for the launch (splash) window. It stops being
+      visible the moment Compose draws, because the root Surface fills the window with the app's own
+      background — which is why setting it here does not tint the app itself.
+    -->
+    <style name="Theme.NimbusSample" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+</resources>

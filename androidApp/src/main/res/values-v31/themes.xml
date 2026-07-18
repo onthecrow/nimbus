@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Android 12 replaced the old launch window with the system splash screen, which ignores
+      windowBackground and takes its colour from windowSplashScreenBackground instead. Without this
+      variant the splash would fall back to the platform default on API 31+.
+    -->
+    <style name="Theme.NimbusSample" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+    </style>
+</resources>

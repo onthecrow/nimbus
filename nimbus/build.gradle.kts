@@ -7,10 +7,13 @@ plugins {
     alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
-    `maven-publish`
+    // Applies maven-publish itself, and adds signing plus the Central Portal upload on top.
+    alias(libs.plugins.mavenPublish)
 }
 
-group = "com.onthecrow"
+// io.github.<user> is the namespace Maven Central verifies through the GitHub account, so it needs
+// no domain of its own. It is effectively permanent once a version is published.
+group = "io.github.onthecrow"
 version = "0.1.0"
 
 kotlin {
@@ -59,6 +62,45 @@ kotlin {
             api(libs.compose.runtime)
             api(libs.compose.foundation)
             api(libs.compose.ui)
+        }
+    }
+}
+
+mavenPublishing {
+    // Uploads to the Central Portal (the successor to OSSRH) and signs every artifact, which Maven
+    // Central rejects publications without.
+    publishToMavenCentral()
+    signAllPublications()
+    coordinates(group.toString(), "nimbus", version.toString())
+
+    pom {
+        name = "Nimbus"
+        description = "An animated ring of glowing spikes for any Compose Multiplatform shape, " +
+            "rendered outside the composable's bounds. Runs on Android, iOS, Desktop and Web."
+        inceptionYear = "2026"
+        url = "https://github.com/onthecrow/nimbus"
+
+        // Maven Central requires the licence, developer and SCM blocks below; a publication
+        // missing any of them is rejected at validation.
+        licenses {
+            license {
+                name = "The Apache License, Version 2.0"
+                url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+                distribution = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+            }
+        }
+        developers {
+            developer {
+                id = "onthecrow"
+                name = "Dmitry Voronov"
+                email = "voronov@xaker.ru"
+                url = "https://github.com/onthecrow"
+            }
+        }
+        scm {
+            url = "https://github.com/onthecrow/nimbus"
+            connection = "scm:git:git://github.com/onthecrow/nimbus.git"
+            developerConnection = "scm:git:ssh://git@github.com/onthecrow/nimbus.git"
         }
     }
 }

@@ -17,3 +17,10 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+/maven.properties
+
+# Publishing credentials for the :nimbus library (never commit)
+nimbus/gradle.properties
+
+# Release signing (never commit)
+/keystore.properties
