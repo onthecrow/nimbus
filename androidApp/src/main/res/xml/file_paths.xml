@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Matches the File(cacheDir, "shared") directory the sharer writes the .kt export into. -->
+    <cache-path
+        name="shared"
+        path="shared/" />
+</paths>

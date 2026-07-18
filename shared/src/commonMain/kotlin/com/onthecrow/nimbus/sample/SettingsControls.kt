@@ -1,4 +1,4 @@
-package com.onthecrow.cmp_animation_playground.sample
+package com.onthecrow.nimbus.sample
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

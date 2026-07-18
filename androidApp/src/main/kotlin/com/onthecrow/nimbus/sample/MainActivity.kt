@@ -1,4 +1,4 @@
-package com.onthecrow.cmp_animation_playground
+package com.onthecrow.nimbus.sample
 
 import android.graphics.Color
 import android.os.Bundle

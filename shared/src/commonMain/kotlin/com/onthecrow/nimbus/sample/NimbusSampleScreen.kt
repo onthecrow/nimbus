@@ -1,4 +1,4 @@
-package com.onthecrow.cmp_animation_playground.sample
+package com.onthecrow.nimbus.sample
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -33,6 +36,7 @@ private val ButtonSize = 140.dp
 fun NimbusSampleScreen() {
     val viewModel: SampleViewModel = viewModel { SampleViewModel() }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val fileSharer = rememberKotlinFileSharer()
 
     val buttonColor by animateColorAsState(
         targetValue = if (settings.active) settings.buttonColor else ButtonColorIdle,
@@ -48,37 +52,46 @@ fun NimbusSampleScreen() {
         contentColor = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.fillMaxSize(),
     ) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Box(
-                Modifier.fillMaxWidth().height(ButtonAreaHeight),
-                contentAlignment = Alignment.Center,
-            ) {
-                Surface(
-                    onClick = viewModel::toggleActive,
-                    shape = shape,
-                    color = buttonColor,
-                    modifier = Modifier
-                        .size(ButtonSize)
-                        .nimbus(
-                            shape = shape,
-                            active = settings.active,
-                            layers = settings.toNimbusLayers(),
-                            sharpness = settings.sharpness,
-                            collar = settings.collarDp.dp,
-                            effect = settings.effect,
-                            effectIntensity = settings.effectIntensity,
-                            countEasing = settings.countEasing.easing,
-                            rotationEasing = settings.rotationEasing.easing,
-                            activationSpec = tween(settings.activationDurationMs),
-                        ),
-                    content = {},
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                Box(
+                    Modifier.fillMaxWidth().height(ButtonAreaHeight),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Surface(
+                        onClick = viewModel::toggleActive,
+                        shape = shape,
+                        color = buttonColor,
+                        modifier = Modifier
+                            .size(ButtonSize)
+                            .nimbus(
+                                shape = shape,
+                                active = settings.active,
+                                layers = settings.toNimbusLayers(),
+                                sharpness = settings.sharpness,
+                                collar = settings.collarDp.dp,
+                                effect = settings.effect,
+                                effectIntensity = settings.effectIntensity,
+                                countEasing = settings.countEasing.easing,
+                                rotationEasing = settings.rotationEasing.easing,
+                                activationSpec = tween(settings.activationDurationMs),
+                            ),
+                        content = {},
+                    )
+                }
+                SettingsPanel(
+                    settings = settings,
+                    viewModel = viewModel,
+                    modifier = Modifier.weight(1f),
                 )
             }
-            SettingsPanel(
-                settings = settings,
-                viewModel = viewModel,
-                modifier = Modifier.weight(1f),
-            )
+            // Export the current settings as a ready-to-paste NimbusButton.kt.
+            IconButton(
+                onClick = { fileSharer.share(ExportFileName, exportNimbusButton(settings)) },
+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(4.dp),
+            ) {
+                Icon(ExportIcon, contentDescription = "Export as .kt")
+            }
         }
     }
 }

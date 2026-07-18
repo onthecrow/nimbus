@@ -1,4 +1,4 @@
-rootProject.name = "Cmpanimationplayground"
+rootProject.name = "Nimbus"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {

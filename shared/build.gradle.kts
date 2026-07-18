@@ -20,7 +20,7 @@ kotlin {
     }
 
     androidLibrary {
-       namespace = "com.onthecrow.cmp_animation_playground.shared"
+       namespace = "com.onthecrow.nimbus.sample.shared"
        compileSdk = libs.versions.android.compileSdk.get().toInt()
        minSdk = libs.versions.android.minSdk.get().toInt()
 

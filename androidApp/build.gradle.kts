@@ -21,11 +21,11 @@ dependencies {
 }
 
 android {
-    namespace = "com.onthecrow.cmp_animation_playground"
+    namespace = "com.onthecrow.nimbus.sample"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.onthecrow.cmp_animation_playground"
+        applicationId = "com.onthecrow.nimbus.sample"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1

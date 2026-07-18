@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		8255F58C8503D88741C4FF45 /* Cmpanimationplayground.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cmpanimationplayground.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8255F58C8503D88741C4FF45 /* Nimbus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Nimbus.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -59,7 +59,7 @@
 		5ECEE1D00BF094D8BC9FBD2C /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				8255F58C8503D88741C4FF45 /* Cmpanimationplayground.app */,
+				8255F58C8503D88741C4FF45 /* Nimbus.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -87,7 +87,7 @@
 			packageProductDependencies = (
 			);
 			productName = iosApp;
-			productReference = 8255F58C8503D88741C4FF45 /* Cmpanimationplayground.app */;
+			productReference = 8255F58C8503D88741C4FF45 /* Nimbus.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */

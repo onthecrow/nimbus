@@ -1,4 +1,4 @@
-package com.onthecrow.cmp_animation_playground.sample
+package com.onthecrow.nimbus.sample
 
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutLinearInEasing

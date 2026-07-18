@@ -1,4 +1,4 @@
-package com.onthecrow.cmp_animation_playground
+package com.onthecrow.nimbus.sample
 
 import androidx.compose.ui.window.ComposeUIViewController
 

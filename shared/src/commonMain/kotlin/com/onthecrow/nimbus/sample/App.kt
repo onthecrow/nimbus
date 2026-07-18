@@ -1,11 +1,10 @@
-package com.onthecrow.cmp_animation_playground
+package com.onthecrow.nimbus.sample
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
-import com.onthecrow.cmp_animation_playground.sample.NimbusSampleScreen
 
 // A dark scheme: the effect is light emitted around the shape, and that only reads on a dark surface.
 private val NimbusColorScheme = darkColorScheme(

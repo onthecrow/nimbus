@@ -1,4 +1,4 @@
-package com.onthecrow.cmp_animation_playground.sample
+package com.onthecrow.nimbus.sample
 
 import com.russhwolf.settings.Settings
 import kotlinx.serialization.json.Json

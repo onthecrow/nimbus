@@ -1,4 +1,4 @@
-package com.onthecrow.cmp_animation_playground.sample
+package com.onthecrow.nimbus.sample
 
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
