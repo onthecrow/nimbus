@@ -46,35 +46,24 @@
   byte-identical HTML, and a bare asset URL returns the same thing again. An <img> passes
   through untouched, so an animated image is what actually autoplays.
 
-  To regenerate from the source clips — ffmpeg extracts the frames, img2webp assembles them
-  (`brew install webp`). Not ffmpeg's own -c:v libwebp: the Homebrew build ships without
-  that encoder, and img2webp is the reference implementation anyway.
+  To regenerate, drop the .mov captures in a folder and run:
 
-      mkdir -p /tmp/frames && rm -f /tmp/frames/*.png
-      ffmpeg -i glow.mov -t 8 -vf "fps=24,scale=520:-1:flags=lanczos" /tmp/frames/%04d.png
-      img2webp -loop 0 -o docs/media/glow.webp -lossy -q 70 -m 4 -d 42 /tmp/frames/*.png
+      tools/mov2webp.sh <folder>
 
-  -d is the frame duration in ms and must match the fps (1000/24 = 42), or the clip plays
-  at the wrong speed. -loop 0 means loop forever; check it landed with `webpmux -info`.
+  Defaults to lossy -q 100, 24 fps, 520 px wide, first 8 s of each clip. Pass QUALITY=
+  (empty) for true lossless. See the script header for the rest.
 
-  Keep -m at 4. img2webp is single-threaded and -m 6 costs 1.09 s per 520 px frame against
-  0.021 s at -m 4 — 52x the time for 3% off the file (0.35 MB vs 0.36 MB on a 400-frame
-  clip). On a long clip that is minutes of waiting with no progress output at all, which
-  looks exactly like a hang.
+  Do not drop the quality below 100 here. These clips are smooth gradients on near-black,
+  which is the worst case for lossy WebP — the glow breaks into visible blocks. Measured on
+  a real 192-frame capture at 520 px:
 
-  -t 8 keeps the clip to 8 s. The effect's own cycle is slow, so a longer capture adds
-  weight without showing anything new.
+      lossless      5.33 MB   42 s
+      -q 100        1.53 MB    3 s    <- default
+      -q 95         1.07 MB    3 s
+      -q 80         0.58 MB    2 s    banding clearly visible
 
-  Export at 2x (520 px) and display at 260. WebP rather than GIF because the glow is a
-  smooth gradient and GIF's 256-colour palette bands it badly.
-
-  Size, measured on a worst-case noisy test clip of 4 s — a dark frame with a glow
-  compresses far better:
-      fps 30, 520 px, q 75 -> 1.17 MB
-      fps 24, 520 px, q 70 -> 0.90 MB   <- the command above
-      fps 20, 440 px, q 65 -> 0.56 MB
-      fps 15, 440 px, q 60 -> 0.41 MB
-  Three clips sit in the README at once, so keep an eye on the total.
+  Export at 2x (520 px) and display at 260. WebP rather than GIF because GIF's 256-colour
+  palette bands the gradient into mush regardless of settings.
 
   The original uploads, if the click-to-play player is ever wanted back:
     GLOW  https://github.com/user-attachments/assets/bdaf644d-39d4-4364-a04c-2f3130427123
@@ -143,7 +132,7 @@ Nimbus is on Maven Central, so no extra repository is needed.
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.onthecrow:nimbus:0.1.0")
+            implementation("io.github.onthecrow:nimbus:0.1.1")
         }
     }
 }
@@ -155,7 +144,7 @@ kotlin {
 
 ```kotlin
 dependencies {
-    implementation("io.github.onthecrow:nimbus:0.1.0")
+    implementation("io.github.onthecrow:nimbus:0.1.1")
 }
 ```
 
@@ -168,7 +157,7 @@ depends on the same coordinate.
 
 ```toml
 [versions]
-nimbus = "0.1.0"
+nimbus = "0.1.1"
 
 [libraries]
 nimbus = { module = "io.github.onthecrow:nimbus", version.ref = "nimbus" }
