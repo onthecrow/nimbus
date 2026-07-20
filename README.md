@@ -16,7 +16,7 @@
   minimum 640x320. That is the card people see when the link is shared in Telegram or Slack.
 -->
 <p align="center">
-  <img src="docs/media/logo.webp" alt="Nimbus" width="320">
+  <img src="docs/media/logo2.jpg" alt="Nimbus">
 </p>
 
 <h1 align="center">Nimbus</h1>
@@ -37,20 +37,34 @@
 ## Showcase
 
 <!--
-  VIDEOS — drag each file into a GitHub issue comment to upload it, then paste the
-  resulting https://github.com/user-attachments/assets/... URL into the src below.
+  These are animated WebP, not video, and that is deliberate: it is the only way to get a
+  clip that plays by itself and loops.
 
-  Recommended: 600x600 square, 8-12 s, silent, seamless loop.
+  GitHub does not render a <video> tag you write — it discards the tag and substitutes its
+  own click-to-play player, dropping autoplay/loop/muted along with it. Verified against
+  GitHub's own markdown API: `<video autoplay loop muted>` and `<video controls>` return
+  byte-identical HTML, and a bare asset URL returns the same thing again. An <img> passes
+  through untouched, so an animated image is what actually autoplays.
 
-  Note on why these are <video> tags: a bare video URL only becomes a player when it sits
-  on its own line in the body — inside a table cell it renders as a plain link. If a cell
-  comes out empty in some viewer, swap that tag for an animated WebP, which always works:
-      <img src="docs/media/glow.webp" width="260">
+  To regenerate from the source clips (UNTESTED command — ffmpeg was broken on the machine
+  where this was written, so check the output before committing it):
+
+      ffmpeg -i glow.mov -vf "fps=30,scale=520:-1:flags=lanczos" \
+             -c:v libwebp -lossless 0 -q:v 75 -loop 0 -an -fps_mode passthrough \
+             docs/media/glow.webp
+
+  Export at 2x (520 px) and display at 260. WebP rather than GIF because the glow is a
+  smooth gradient, and GIF's 256-colour palette bands it badly.
+
+  The original uploads, if the click-to-play player is ever wanted back:
+    GLOW  https://github.com/user-attachments/assets/bdaf644d-39d4-4364-a04c-2f3130427123
+    HOLO  https://github.com/user-attachments/assets/6dfd5552-a111-45dc-8635-5ab6744c194b
+    BLUR  https://github.com/user-attachments/assets/bdb58252-7ba1-43af-a984-f17552567ec7
 -->
 
 | GLOW | HOLO | BLUR |
 |:---:|:---:|:---:|
-| <video src="https://github.com/user-attachments/assets/bdaf644d-39d4-4364-a04c-2f3130427123" width="260" controls muted loop></video> | <video src="https://github.com/user-attachments/assets/6dfd5552-a111-45dc-8635-5ab6744c194b" width="260" controls muted loop></video> | <video src="https://github.com/user-attachments/assets/bdb58252-7ba1-43af-a984-f17552567ec7" width="260" controls muted loop></video> |
+| <img src="docs/media/glow.webp" alt="GLOW effect" width="260"> | <img src="docs/media/holo.webp" alt="HOLO effect" width="260"> | <img src="docs/media/blur.webp" alt="BLUR effect" width="260"> |
 | Circle | Rounded rectangle | Rectangle |
 
 ## What it is
