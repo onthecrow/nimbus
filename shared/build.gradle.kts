@@ -19,6 +19,8 @@ kotlin {
         }
     }
 
+    jvm() // Desktop, consumed by :desktopApp
+
     androidLibrary {
        namespace = "com.onthecrow.nimbus.sample.shared"
        compileSdk = libs.versions.android.compileSdk.get().toInt()

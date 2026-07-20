@@ -114,7 +114,17 @@ half4 nimbusPixel(float2 fragCoord) {
     float edge = collar + sh;
     float cov = 1.0 - smoothstep(edge - 2.0, edge + 2.0, d);
     float outside = max(0.0, d - edge);
-    float glow = exp(-outside / max(iScale * 0.33, 1.0));
+    // exp() never reaches zero, so on its own the glow keeps tinting the backdrop long after it has
+    // stopped being visible as light: at 90px out it is still 10% opaque and clearly a glow, but it
+    // is also still ~1% opaque at 200px, where it only shows up as a wash over anything lighter than
+    // black. That faint remainder is what reads as a halo, and it spans two to three times the width
+    // of the glow proper.
+    //
+    // So the falloff is cut to exactly zero over 1.5k..3k, k being its own length constant. Below
+    // 1.5k — the whole visible part — the exponential is untouched, and past 3k there is nothing
+    // left to tint with.
+    float k = max(iScale * 0.33, 1.0);
+    float glow = exp(-outside / k) * (1.0 - smoothstep(1.5 * k, 3.0 * k, outside));
     float pulse = 0.82 + 0.18 * sin(iTime * 2.0);
     float g = glow * pulse * iIntensity;
     float a = clamp(cov + g * 0.55, 0.0, 1.0) * iAlpha;

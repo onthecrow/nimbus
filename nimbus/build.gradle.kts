@@ -14,7 +14,7 @@ plugins {
 // io.github.<user> is the namespace Maven Central verifies through the GitHub account, so it needs
 // no domain of its own. It is effectively permanent once a version is published.
 group = "io.github.onthecrow"
-version = "0.1.0"
+version = "0.1.1"
 
 kotlin {
     // AgslShader is an expect/actual class, which is still flagged as Beta without this.
@@ -34,8 +34,10 @@ kotlin {
 
     jvm() // Desktop
 
-    // iOS device and the Apple Silicon simulator, matching the rest of the project. iosX64 (the
-    // Intel simulator) is left out: Compose 1.11.1 does not resolve for it in skikoMain.
+    // No iosX64 (the Intel simulator): Compose Multiplatform does not publish that variant and never
+    // has — 1.11.1's module metadata lists iosArm64 and iosSimulatorArm64 only, and so does every
+    // version back to 1.6.11. Declaring the target here would fail to resolve, not merely go
+    // untested. It can be added the day Compose ships it.
     iosArm64()
     iosSimulatorArm64()
 

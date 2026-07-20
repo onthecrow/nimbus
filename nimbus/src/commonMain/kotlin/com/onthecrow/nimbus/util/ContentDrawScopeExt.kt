@@ -76,8 +76,11 @@ internal fun ContentDrawScope.buildSpec(
     val scale = min(halfW, halfH)
     if (scale <= 0f) return null
 
-    // The tallest spike decides how far outside the node we must be able to draw; the extra 1.4
-    // leaves room for the glow's falloff.
+    // How far outside the node we must be able to draw: the tallest spike, plus the collar it grows
+    // out of, plus the reach of the glow behind it. The shader cuts the glow to zero at 3k, where
+    // k = 0.33 * scale, so 0.99 * scale covers it exactly; 1.05 leaves a little slack. Keeping this
+    // in step with the shader matters — too small clips the effect, too large costs fill rate over
+    // an area that renders to nothing.
     val maxPeak = params.layers.maxOfOrNull { it.maxPeakHeight } ?: 0.5f
     return NimbusDrawSpec(
         layers = params.layers,
@@ -94,7 +97,7 @@ internal fun ContentDrawScope.buildSpec(
         scale = scale,
         halfW = halfW,
         halfH = halfH,
-        margin = scale * (maxPeak + 1.4f),
+        margin = scale * (maxPeak + 1.05f) + params.collar.toPx().coerceAtLeast(0f),
         time = t,
     )
 }
