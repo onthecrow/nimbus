@@ -15,10 +15,6 @@
   Separately, set a social preview in Settings -> General -> Social preview: 1280x640,
   minimum 640x320. That is the card people see when the link is shared in Telegram or Slack.
 -->
-<p align="center">
-  <img src="docs/media/logo2.jpg" alt="Nimbus">
-</p>
-
 <h1 align="center">Nimbus</h1>
 
 <p align="center">
@@ -26,6 +22,10 @@
   <a href="https://central.sonatype.com/artifact/io.github.onthecrow/nimbus"><img src="https://img.shields.io/maven-central/v/io.github.onthecrow/nimbus?style=flat-square&label=Maven%20Central&color=blue" alt="Maven Central"></a>
   <img src="https://img.shields.io/badge/Multiplatform-Android%20%7C%20iOS%20%7C%20Desktop%20%7C%20Web-4DD0E1?style=flat-square" alt="Multiplatform">
   <a href="https://t.me/onthecrow"><img src="https://img.shields.io/badge/Telegram-%40onthecrow-2CA5E0?style=flat-square&logo=telegram&logoColor=white" alt="Telegram"></a>
+</p>
+
+<p align="center">
+  <img src="docs/media/logo2.jpg" alt="Nimbus">
 </p>
 
 <p align="center">
