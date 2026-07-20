@@ -244,7 +244,7 @@ Modifier.nimbus(
   dominate the page. Export at the device's native width (1080 px is plenty).
 -->
 <p align="center">
-  <img src="docs/media/sample.webp" alt="Nimbus sample app" width="320">
+  <img src="https://github.com/user-attachments/assets/27aadad3-bd04-40c7-acd3-8a09a42d49d0" alt="Nimbus sample app" width="320">
 </p>
 
 The sample is a tuning bench rather than a demo: every parameter of the public API is wired
