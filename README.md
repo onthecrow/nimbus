@@ -132,7 +132,7 @@ Nimbus is on Maven Central, so no extra repository is needed.
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.onthecrow:nimbus:0.1.1")
+            implementation("io.github.onthecrow:nimbus:0.1.2")
         }
     }
 }
@@ -144,7 +144,7 @@ kotlin {
 
 ```kotlin
 dependencies {
-    implementation("io.github.onthecrow:nimbus:0.1.1")
+    implementation("io.github.onthecrow:nimbus:0.1.2")
 }
 ```
 
@@ -157,7 +157,7 @@ depends on the same coordinate.
 
 ```toml
 [versions]
-nimbus = "0.1.1"
+nimbus = "0.1.2"
 
 [libraries]
 nimbus = { module = "io.github.onthecrow:nimbus", version.ref = "nimbus" }

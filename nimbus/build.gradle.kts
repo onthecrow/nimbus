@@ -14,7 +14,7 @@ plugins {
 // io.github.<user> is the namespace Maven Central verifies through the GitHub account, so it needs
 // no domain of its own. It is effectively permanent once a version is published.
 group = "io.github.onthecrow"
-version = "0.1.1"
+version = "0.1.2"
 
 kotlin {
     // AgslShader is an expect/actual class, which is still flagged as Beta without this.

@@ -13,6 +13,8 @@ import android.opengl.EGLExt
 import android.opengl.EGLSurface
 import android.opengl.GLES30
 import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.ImageBitmap
@@ -22,6 +24,8 @@ import com.onthecrow.nimbus.shader.NIMBUS_GLSL_VERTEX
 import com.onthecrow.nimbus.shader.nimbusGlslSource
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The GL fallback for Android below API 33, where AGSL does not exist yet.
@@ -36,15 +40,102 @@ import java.nio.ByteOrder
  *  - **API 29+ — zero copy.** See [ZeroCopyOutput].
  *  - **API 26-28 — read back.** See [ReadPixelsOutput].
  *
- * Everything runs on the caller's thread (Compose records its draw pass on the UI thread), so the
- * EGL context is simply made current there; no render thread or cross-thread synchronisation.
+ * ### Why a render thread
+ *
+ * All GL work happens on a dedicated thread ([AndroidGlRenderer]), never on the thread Compose
+ * records its draw pass on. Below Android 13 the step that pulls a finished frame off the GPU blocks
+ * until the GPU is done with it — the ImageReader fence wait on API 29+, `glReadPixels` on 26-28.
+ * Under heavy GPU contention from elsewhere in the same process that wait can run into seconds, and
+ * on the main thread that is an ANR (seen in the field on an Adreno 6xx running a second, busy
+ * `GLSurfaceView`). On the render thread the same wait only slows the effect down; the UI stays
+ * responsive.
  */
 internal actual fun createNimbusGlRenderer(): NimbusGlRenderer? =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) null else AndroidGlRenderer()
 
 private const val TAG = "Nimbus"
 
+/**
+ * Drives [GlCore] from a dedicated render thread and hands Compose finished frames without ever
+ * blocking it.
+ *
+ * [render] is called on the UI thread, once per drawn frame. It does no GL: it posts the new frame
+ * to the render thread and returns the LAST finished one straight away. The cost is a one-frame
+ * latency, invisible for a slow glow; the gain is that the GPU wait never lands on the main thread.
+ *
+ * Only one frame is ever in flight: while the render thread is busy, a newer frame simply overwrites
+ * [pending], so the render thread always works on the freshest frame and old ones are dropped rather
+ * than queued. Under contention this shows up as a lower effect frame rate, never as a backlog.
+ */
 private class AndroidGlRenderer : NimbusGlRenderer {
+
+    private val thread = HandlerThread("NimbusGL").apply { start() }
+    private val handler = Handler(thread.looper)
+    private val core = GlCore()
+
+    /** The newest frame awaiting render. A faster UI just replaces it; the render thread takes the latest. */
+    private val pending = AtomicReference<NimbusFrame?>(null)
+
+    /** True while the render thread is working, so [render] never queues a second frame behind the first. */
+    private val rendering = AtomicBoolean(false)
+
+    /** Last finished frame: written on the render thread, read on the UI thread. */
+    @Volatile private var latest: ImageBitmap? = null
+
+    @Volatile private var disposed = false
+
+    override fun render(frame: NimbusFrame): ImageBitmap? {
+        if (disposed || core.failed) return null
+        pending.set(frame)
+        if (rendering.compareAndSet(false, true)) {
+            handler.post(::renderOnThread)
+        }
+        // Null for the first frame or two, before the render thread has produced anything — the
+        // caller draws the Canvas fallback for those. Once a frame exists we keep returning the
+        // latest, so the GL look takes over seamlessly after startup.
+        return latest
+    }
+
+    private fun renderOnThread() {
+        if (disposed) {
+            rendering.set(false)
+            return
+        }
+        val frame = pending.getAndSet(null)
+        if (frame == null) {
+            rendering.set(false)
+            return
+        }
+        val bitmap = core.render(frame)
+        if (bitmap != null) latest = bitmap
+
+        // If the UI posted a newer frame while this one rendered, keep going instead of waiting for
+        // the next draw — core.render already blocked on the GPU, so this cannot spin hot. Stop once
+        // there is nothing pending, the renderer failed, or we are tearing down.
+        if (!disposed && !core.failed && pending.get() != null) {
+            handler.post(::renderOnThread)
+        } else {
+            rendering.set(false)
+        }
+    }
+
+    override fun dispose() {
+        disposed = true
+        latest = null
+        // GL teardown has to run on the thread that owns the context. quitSafely lets this queued
+        // teardown (and any render already queued) finish before the looper stops.
+        handler.post { core.dispose() }
+        thread.quitSafely()
+    }
+}
+
+/**
+ * The GL worker: EGL context, program and output, plus the per-frame draw and read-back. Every
+ * method here runs on the render thread — an EGL context is bound to one thread, so nothing on it
+ * may be touched from anywhere else. The only field read from outside is [failed], which is why it
+ * is `@Volatile`.
+ */
+private class GlCore {
 
     private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var context: EGLContext = EGL14.EGL_NO_CONTEXT
@@ -58,10 +149,11 @@ private class AndroidGlRenderer : NimbusGlRenderer {
     private var programEffect: NimbusEffect? = null
     private var vao = 0
 
-    /** Once GL has failed we stop retrying it every frame and let Canvas take over for good. */
-    private var failed = false
+    /** Once GL has failed we stop retrying it and let Canvas take over for good. Read from the UI thread. */
+    @Volatile var failed = false
+        private set
 
-    override fun render(frame: NimbusFrame): ImageBitmap? {
+    fun render(frame: NimbusFrame): ImageBitmap? {
         if (failed || frame.widthPx <= 0 || frame.heightPx <= 0) return null
         return try {
             ensureEgl()
@@ -252,7 +344,7 @@ private class AndroidGlRenderer : NimbusGlRenderer {
         height = 0
     }
 
-    override fun dispose() {
+    fun dispose() {
         if (display == EGL14.EGL_NO_DISPLAY) return
         try {
             output?.let { EGL14.eglMakeCurrent(display, it.surface, it.surface, context) }
@@ -276,7 +368,8 @@ private class AndroidGlRenderer : NimbusGlRenderer {
 
 /**
  * Where a rendered frame goes and how it becomes an [ImageBitmap]. The two implementations differ
- * only in that hand-off; the shader, the program and the draw calls are identical.
+ * only in that hand-off; the shader, the program and the draw calls are identical. Both live on, and
+ * are only ever touched from, the render thread.
  */
 private interface GlOutput {
     val surface: EGLSurface
@@ -292,8 +385,16 @@ private interface GlOutput {
     fun release(display: EGLDisplay)
 }
 
-/** How many frames' buffers are kept alive after being handed to Compose. */
-private const val RETAIN_FRAMES = 2
+/**
+ * How many frames' buffers are kept alive after being handed to Compose.
+ *
+ * A frame handed to the UI thread must stay valid until the compositor (RenderThread) has actually
+ * sampled it, which happens a little after our draw pass and on a different thread again. We cannot
+ * observe that moment, so we keep the last few frames' buffers alive and recycle them only once this
+ * many newer frames exist — by then the UI has long moved on. One deeper than the single-threaded
+ * version used to be, to cover the extra render-thread -> UI-thread hop.
+ */
+private const val RETAIN_FRAMES = 3
 
 /**
  * Zero-copy hand-off, API 29+.
@@ -307,9 +408,8 @@ private const val RETAIN_FRAMES = 2
  * rendering straight into a HardwareBuffer is not expressible from Kotlin. Routing through an
  * ImageReader's Surface sidesteps that entirely and keeps the whole thing NDK-free.
  *
- * Buffers are recycled by the reader, so a frame handed to Compose must stay untouched until it has
- * actually been composited. Images are therefore released [RETAIN_FRAMES] frames late rather than
- * immediately, which keeps the compositor from reading a buffer we have already started reusing.
+ * The fence wait that used to stall the caller — `acquireLatestImage` blocking on the GPU — now
+ * happens on the render thread, so it costs the effect a frame, not the UI a stall.
  */
 @RequiresApi(Build.VERSION_CODES.Q)
 private class ZeroCopyOutput(
@@ -373,7 +473,12 @@ private class ZeroCopyOutput(
  *
  * GL renders into a pbuffer and the pixels are read back into a [Bitmap]. The result looks exactly
  * like the other tiers, but each frame pays for a GPU-to-CPU transfer — a deliberate trade to keep
- * the effect identical on old devices.
+ * the effect identical on old devices. The `glReadPixels` wait, like the fence wait above, is on the
+ * render thread.
+ *
+ * Unlike the single-threaded version, the read-back cannot reuse one Bitmap: the UI thread may still
+ * be compositing the frame we handed it while we fill the next. So frames round-robin across a few
+ * bitmaps — by the time a bitmap comes round again the UI is several frames past it.
  *
  * Two details that quietly line up: `glReadPixels` returns rows bottom-up while a Bitmap wants them
  * top-down, and GL already draws bottom-up — the two cancel out, so this output must NOT flip Y.
@@ -394,18 +499,24 @@ private class ReadPixelsOutput(
     ).also { if (it == EGL14.EGL_NO_SURFACE) error("eglCreatePbufferSurface failed") }
 
     private val readBuffer: ByteBuffer = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
-    private val bitmap: Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+
+    // One more bitmap than frames we retain elsewhere, so the one being filled is never the one the
+    // UI might still be drawing.
+    private val bitmaps = Array(RETAIN_FRAMES) { Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888) }
+    private var next = 0
 
     override fun produce(display: EGLDisplay): ImageBitmap? {
         readBuffer.rewind()
         GLES30.glReadPixels(0, 0, width, height, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, readBuffer)
         readBuffer.rewind()
+        val bitmap = bitmaps[next]
+        next = (next + 1) % bitmaps.size
         bitmap.copyPixelsFromBuffer(readBuffer)
         return bitmap.asImageBitmap()
     }
 
     override fun release(display: EGLDisplay) {
         if (surface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, surface)
-        bitmap.recycle()
+        bitmaps.forEach { it.recycle() }
     }
 }

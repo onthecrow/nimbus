@@ -21,7 +21,7 @@ kotlinxSerialization = "1.11.0"
 material3 = "1.11.0-alpha07"
 mavenPublish = "0.37.0"
 multiplatformSettings = "1.3.0"
-nimbus = "0.1.1"
+nimbus = "0.1.2"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }

@@ -44,8 +44,14 @@ internal class NimbusNode(
     /** Seconds of animation played so far. Advances by frame deltas, so pausing freezes it. */
     private var timeSec: Float = 0f
 
-    /** Show/hide progress, 0 = fully hidden, 1 = fully shown. */
-    private val progress = Animatable(if (active) 1f else 0f)
+    /**
+     * Show/hide progress, 0 = fully hidden, 1 = fully shown.
+     *
+     * A `var`, not a `val`, so [onReset] can snap it to a resting value by swapping in a fresh
+     * [Animatable]: `snapTo` is suspending and [onReset] is not a coroutine, so recreating the
+     * instance is the only way to jump without animating from there.
+     */
+    private var progress = Animatable(if (active) 1f else 0f)
     private var progressJob: Job? = null
     private var loopJob: Job? = null
 
@@ -53,6 +59,15 @@ internal class NimbusNode(
 
     override fun onAttach() {
         rebuildShaders()
+        // Resume an animation that a previous detach cut short: if progress sits away from the
+        // resting value for the current `active`, carry it the rest of the way rather than leave it
+        // frozen at a middle value. For a freshly recycled node this is a no-op, because onReset has
+        // already snapped progress onto the target.
+        val target = if (active) 1f else 0f
+        if (progress.value != target) {
+            progressJob?.cancel()
+            progressJob = coroutineScope.launch { progress.animateTo(target, activationSpec) }
+        }
         ensureAnimating()
     }
 
@@ -60,6 +75,30 @@ internal class NimbusNode(
         glRenderer?.dispose()
         glRenderer = null
         glChecked = false
+    }
+
+    /**
+     * Called when a reusable slot — a `LazyColumn`/`LazyRow` item is the usual one — hands this node
+     * to a different element.
+     *
+     * The node arrives here carrying whatever state the previous element left behind. In particular,
+     * a show/hide animation interrupted by the preceding [onDetach] (its coroutine scope was
+     * cancelled mid-flight) leaves [progress] frozen at a middle value such as 0.5. Without resetting
+     * it the recycled element would show a permanent half-nimbus and keep the frame loop spinning
+     * forever, because [update] only starts an animation when `active` actually flips — and a reused
+     * element very often carries the same `active` as the one before it, so the flip never comes.
+     *
+     * Snap progress onto the resting value for the current `active` and drop the stale jobs. [update]
+     * (for a changed element) or [onAttach] (if the element is identical) then takes over from a
+     * clean baseline.
+     */
+    override fun onReset() {
+        progressJob?.cancel()
+        loopJob?.cancel()
+        progress = Animatable(if (active) 1f else 0f)
+        // Start the spike animation of the next element from the beginning rather than wherever the
+        // previous one happened to be.
+        timeSec = 0f
     }
 
     /**
