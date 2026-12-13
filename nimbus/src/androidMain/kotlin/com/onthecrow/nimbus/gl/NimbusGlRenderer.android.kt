@@ -319,14 +319,14 @@ private class GlCore {
             GLES30.glUniform1f(uniform("iAlpha"), layer.alpha)
             GLES30.glUniform1f(uniform("iMaxPeakH"), layer.maxPeakH)
             GLES30.glUniform1f(uniform("iBias"), layer.bias)
-            GLES30.glUniform1f(uniform("iSizeChangeSpeed"), layer.sizeChangeSpeed)
-            GLES30.glUniform1f(uniform("iSpawnSpeed"), layer.spawnSpeed)
+            GLES30.glUniform1f(uniform("iSizePhase"), layer.sizePhase)
+            GLES30.glUniform1f(uniform("iSpawnPhase"), layer.spawnPhase)
             GLES30.glUniform1f(uniform("iMaxSpikes"), layer.maxSpikes)
             GLES30.glUniform1f(uniform("iMotionMode"), layer.motionMode)
             GLES30.glUniform1f(uniform("iRotation"), layer.rotation)
             GLES30.glUniform1f(uniform("iJitter"), layer.jitter)
             GLES30.glUniform1f(uniform("iWobbleAmp"), layer.wobbleAmp)
-            GLES30.glUniform1f(uniform("iWobbleSpeed"), layer.wobbleSpeed)
+            GLES30.glUniform1f(uniform("iWobblePhase"), layer.wobblePhase)
             GLES30.glUniform1f(uniform("iWidthK"), layer.widthK)
             // Three vertices, no buffers: the vertex shader builds a full-screen triangle from
             // gl_VertexID alone.

@@ -21,8 +21,10 @@ internal class NimbusLayerUniforms(
     val maxPeakH: Float,
     /** Drives how many spikes are currently present; swept between the layer's min and max. */
     val bias: Float,
-    val sizeChangeSpeed: Float,
-    val spawnSpeed: Float,
+    /** Phase of each spike's height pulsation, in radians: its speed accumulated frame by frame. */
+    val sizePhase: Float,
+    /** Phase of each slot's presence wave: the spawn speed accumulated frame by frame. */
+    val spawnPhase: Float,
     val maxSpikes: Float,
     /** 0 = [NimbusMotion.RIGID], 1 = [NimbusMotion.INDEPENDENT]. */
     val motionMode: Float,
@@ -30,6 +32,7 @@ internal class NimbusLayerUniforms(
     val rotation: Float,
     val jitter: Float,
     val wobbleAmp: Float,
-    val wobbleSpeed: Float,
+    /** Phase of the spikes' drift (INDEPENDENT only): the wobble speed accumulated frame by frame. */
+    val wobblePhase: Float,
     val widthK: Float,
 )

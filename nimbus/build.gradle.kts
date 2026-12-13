@@ -14,7 +14,7 @@ plugins {
 // io.github.<user> is the namespace Maven Central verifies through the GitHub account, so it needs
 // no domain of its own. It is effectively permanent once a version is published.
 group = "io.github.onthecrow"
-version = "0.1.2"
+version = "0.1.3"
 
 kotlin {
     // AgslShader is an expect/actual class, which is still flagged as Beta without this.
@@ -64,6 +64,13 @@ kotlin {
             api(libs.compose.runtime)
             api(libs.compose.foundation)
             api(libs.compose.ui)
+        }
+
+        // Compose's own lazy-list reuse, run on the desktop JVM: the same LayoutNode and Composer code as on Android.
+        jvmTest.dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.compose.uiTest)
+            implementation(compose.desktop.currentOs)
         }
     }
 }

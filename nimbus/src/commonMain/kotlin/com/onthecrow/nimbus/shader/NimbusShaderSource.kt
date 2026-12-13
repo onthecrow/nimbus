@@ -30,15 +30,15 @@ uniform float iScale;
 uniform float iMaxPeakH;
 uniform float iExpo;
 uniform float iBias;
-uniform float iSizeChangeSpeed;
-uniform float iSpawnSpeed;
+uniform float iSizePhase;
+uniform float iSpawnPhase;
 uniform float iMaxSpikes;
 uniform float iIntensity;
 uniform float iMotionMode;
 uniform float iRotation;
 uniform float iJitter;
 uniform float iWobbleAmp;
-uniform float iWobbleSpeed;
+uniform float iWobblePhase;
 uniform float iWidthK;
 uniform float iCollar;
 """
@@ -66,7 +66,7 @@ float spikeHeightAt(float ang) {
         if (i >= count) break;
         float fi = float(i);
         float phaseA = 6.2831853 * fract(fi * 0.6180339);
-        float raw = clamp(sin(iSpawnSpeed * iTime + phaseA) + iBias, 0.0, 1.0);
+        float raw = clamp(sin(iSpawnPhase + phaseA) + iBias, 0.0, 1.0);
         float sw = raw * raw * raw * (raw * (raw * 6.0 - 15.0) + 10.0);
         pres[i] = sw;
         total += sw;
@@ -85,14 +85,14 @@ float spikeHeightAt(float ang) {
         float fi = float(i);
         float baseAngle = 6.2831853 * (prefix + a * 0.5) / total;
         float jit = (hash11(fi + 1.7) * 2.0 - 1.0) * iJitter * spacing;
-        float wob = sin(iWobbleSpeed * iTime * (0.5 + hash11(fi)) + hash11(fi + 4.1) * 6.2831853) * iWobbleAmp * spacing;
+        float wob = sin(iWobblePhase * (0.5 + hash11(fi)) + hash11(fi + 4.1) * 6.2831853) * iWobbleAmp * spacing;
         float center = baseAngle + (1.0 - iMotionMode) * iRotation + jit + iMotionMode * wob;
         float dA = ang - center;
         dA = dA - 6.2831853 * floor((dA + 3.1415926) / 6.2831853);
         float x = dA / max(halfWidth, 0.0001);
         float bump = (abs(x) < 1.0) ? pow(max(cos(1.5707963 * x), 0.0), iExpo) : 0.0;
         float phaseB = 6.2831853 * fract(fi * 0.7548777);
-        float sizeOsc = 0.65 + 0.35 * sin(iSizeChangeSpeed * iTime + phaseB);
+        float sizeOsc = 0.65 + 0.35 * sin(iSizePhase + phaseB);
         // Height also fades with presence, so a spike grows in only and never appears as a needle.
         float h = iMaxPeakH * sizeOsc * smoothstep(0.0, 1.0, a);
         maxH = max(maxH, h * bump);

@@ -42,6 +42,7 @@ internal fun hash11(p0: Float): Float {
  *    between the layer's min and max: at `biasLow` only `minSpikesCount` slots stay above zero, at
  *    1 all of them do.
  *
+ * @param phases where the layer's motions are, accumulated by the node.
  * @param index position of the layer in the stack; it offsets the rotation and the count sweep so
  *   stacked layers do not move in lockstep.
  * @param activation show/hide progress, scaling both opacity and spike height.
@@ -50,7 +51,7 @@ internal fun hash11(p0: Float): Float {
 internal fun resolveLayer(
     layer: NimbusLayer,
     index: Int,
-    t: Float,
+    phases: LayerPhases,
     activation: Float,
     scale: Float,
     countEasing: Easing,
@@ -58,15 +59,16 @@ internal fun resolveLayer(
 ): NimbusLayerUniforms {
     val maxSpikes = layer.maxSpikesCount.coerceIn(1, MAX_SLOTS)
 
-    val revAbs = abs(t * layer.rotationSpeed) / TWO_PI
+    // The phase turned so far, not speed × time: see LayerPhases. Eased per revolution either way round.
+    val revAbs = abs(phases.rotation) / TWO_PI
     val easedRev = floor(revAbs) + rotationEasing.transform(revAbs - floor(revAbs))
-    val dir = if (layer.rotationSpeed >= 0f) 1f else -1f
+    val dir = if (phases.rotation >= 0f) 1f else -1f
     var rotation = dir * TWO_PI * easedRev + index * 0.6f
     rotation -= TWO_PI * floor(rotation / TWO_PI)
 
     val fMin = layer.minSpikesCount.coerceIn(0, maxSpikes).toFloat() / maxSpikes
     val biasLow = -cos(PI.toFloat() * fMin)
-    val tri = triangleWave(t * layer.spawnSpeed + index * 0.33f)
+    val tri = triangleWave(phases.spawn + index * 0.33f)
     val bias = lerp(biasLow, 1f, countEasing.transform(tri))
 
     return NimbusLayerUniforms(
@@ -76,14 +78,14 @@ internal fun resolveLayer(
         alpha = layer.alpha * activation,
         maxPeakH = layer.maxPeakHeight * scale * activation,
         bias = bias,
-        sizeChangeSpeed = layer.sizeChangeSpeed,
-        spawnSpeed = layer.spawnSpeed,
+        sizePhase = phases.size,
+        spawnPhase = phases.spawn,
         maxSpikes = maxSpikes.toFloat(),
         motionMode = if (layer.motionMode == NimbusMotion.INDEPENDENT) 1f else 0f,
         rotation = rotation,
         jitter = layer.jitter,
         wobbleAmp = layer.wobbleAmount,
-        wobbleSpeed = layer.wobbleSpeed,
+        wobblePhase = phases.wobble,
         widthK = layer.widthFactor,
     )
 }

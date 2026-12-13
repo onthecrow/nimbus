@@ -34,7 +34,10 @@ internal class NimbusNode(
     private var activationSpec: AnimationSpec<Float>,
 ) : Modifier.Node(), DrawModifierNode {
 
-    /** One shader instance per layer: a single instance would clobber its own uniforms per frame. */
+    /**
+     * One shader instance per layer: a single instance would clobber its own uniforms per frame. Made the
+     * first time the effect is drawn ([shadersOrNull]), not on attach.
+     */
     private var shaders: List<AgslShader>? = null
 
     /** GL backend, created lazily and only if this platform has one. */
@@ -43,6 +46,9 @@ internal class NimbusNode(
 
     /** Seconds of animation played so far. Advances by frame deltas, so pausing freezes it. */
     private var timeSec: Float = 0f
+
+    /** Each layer's motions, advanced by its speeds frame by frame: see [LayerPhases]. */
+    private var phases: List<LayerPhases> = List(params.layers.size) { LayerPhases() }
 
     /**
      * Show/hide progress, 0 = fully hidden, 1 = fully shown.
@@ -53,12 +59,20 @@ internal class NimbusNode(
      */
     private var progress = Animatable(if (active) 1f else 0f)
     private var progressJob: Job? = null
+
+    /**
+     * Whether the node has drawn since it was last attached. A lazy list hands a node over to another item: it
+     * is reset ([onReset]) and attached with the item it leaves, and only then [update]d with the one it goes to.
+     * A change of `active` before the node has drawn is that hand-over, not one anyone saw: it snaps. Animated,
+     * the node of the active item faded out on an item that isn't, and the active item faded in on scrolling in.
+     */
+    private var drawnSinceAttach = false
     private var loopJob: Job? = null
 
     private val radiusCache = CornerRadiusCache()
 
     override fun onAttach() {
-        rebuildShaders()
+        drawnSinceAttach = false
         // Resume an animation that a previous detach cut short: if progress sits away from the
         // resting value for the current `active`, carry it the rest of the way rather than leave it
         // frozen at a middle value. For a freshly recycled node this is a no-op, because onReset has
@@ -88,9 +102,10 @@ internal class NimbusNode(
      * forever, because [update] only starts an animation when `active` actually flips — and a reused
      * element very often carries the same `active` as the one before it, so the flip never comes.
      *
-     * Snap progress onto the resting value for the current `active` and drop the stale jobs. [update]
-     * (for a changed element) or [onAttach] (if the element is identical) then takes over from a
-     * clean baseline.
+     * Snap progress onto the resting value for the current `active` and drop the stale jobs. That
+     * `active` is still the previous element's: [update] (for a changed element) then snaps to the new
+     * one, the node not having drawn yet (see [drawnSinceAttach]); an identical element gets no update,
+     * and the value stays right.
      */
     override fun onReset() {
         progressJob?.cancel()
@@ -99,6 +114,7 @@ internal class NimbusNode(
         // Start the spike animation of the next element from the beginning rather than wherever the
         // previous one happened to be.
         timeSec = 0f
+        phases = List(params.layers.size) { LayerPhases() }
     }
 
     /**
@@ -113,16 +129,30 @@ internal class NimbusNode(
      */
     private fun ensureAnimating() {
         if (loopJob?.isActive == true) return
+        // Hidden and staying so: no coroutine for a loop that would end at once. A lazy list attaches
+        // such a node for every item that scrolls in.
+        if (!active && progress.value <= 0.001f && !progress.isRunning) return
         loopJob = coroutineScope.launch {
             var last = 0L
             while (active || progress.value > 0.001f || progress.isRunning) {
                 withInfiniteAnimationFrameNanos { now ->
-                    if (last != 0L) timeSec += (now - last) / 1_000_000_000f
+                    if (last != 0L) advance((now - last) / 1_000_000_000f)
                     last = now
                 }
                 invalidateDraw()
             }
         }
+    }
+
+    /** [seconds] more played: the clock, and each layer's motions at the speeds it has now. */
+    private fun advance(seconds: Float) {
+        timeSec += seconds
+        val layers = params.layers
+        if (phases.size != layers.size) {
+            // Layers added or taken away: the ones kept go on from where they were.
+            phases = List(layers.size) { phases.getOrNull(it) ?: LayerPhases() }
+        }
+        layers.forEachIndexed { i, layer -> phases[i].advance(layer, seconds) }
     }
 
     fun update(newParams: NimbusParams, newActive: Boolean, newActivationSpec: AnimationSpec<Float>) {
@@ -133,29 +163,40 @@ internal class NimbusNode(
         params = newParams
         active = newActive
         activationSpec = newActivationSpec
-        if (needRebuild) rebuildShaders()
+        if (needRebuild) shaders = null
         if (activeChanged) {
             progressJob?.cancel()
-            progressJob = coroutineScope.launch { progress.animateTo(if (newActive) 1f else 0f, activationSpec) }
+            val target = if (newActive) 1f else 0f
+            if (drawnSinceAttach) {
+                progressJob = coroutineScope.launch { progress.animateTo(target, activationSpec) }
+            } else {
+                progress = Animatable(target)
+            }
         }
         ensureAnimating() // restarts the loop if the effect was switched back on
         invalidateDraw()
     }
 
-    private fun rebuildShaders() {
-        shaders = if (AgslShader.isSupported()) {
-            List(params.layers.size) { AgslShader(nimbusShaderSource(params.effect)) }
-        } else {
-            null // Android below 33: fall through to GL, then Canvas
-        }
+    /**
+     * The runtime shaders, made when the effect is first drawn and kept across detach and attach. Each one
+     * compiles its source on the UI thread (about 0.15 ms on an M1, more on a phone), so a node that never
+     * shows — the inactive items of a lazy list — makes none, and one scrolled out and back in makes them
+     * once. Null below Android 33: GL, then Canvas.
+     */
+    private fun shadersOrNull(): List<AgslShader>? {
+        if (!AgslShader.isSupported()) return null
+        return shaders ?: List(params.layers.size) { AgslShader(nimbusShaderSource(params.effect)) }
+            .also { shaders = it }
     }
 
     override fun ContentDrawScope.draw() {
+        drawnSinceAttach = true
         val activation = progress.value
         if (activation > 0.001f && size.minDimension > 0f) {
-            val spec = buildSpec(params, radiusCache, timeSec, activation)
+            if (phases.size != params.layers.size) advance(0f)
+            val spec = buildSpec(params, radiusCache, timeSec, phases, activation)
             if (spec != null) {
-                val shaderList = shaders
+                val shaderList = shadersOrNull()
                 val renderer = glRendererOrNull()
                 when {
                     shaderList != null -> drawNimbusShader(shaderList, spec)

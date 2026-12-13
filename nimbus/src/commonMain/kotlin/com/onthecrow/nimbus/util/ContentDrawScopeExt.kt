@@ -18,6 +18,7 @@ import com.onthecrow.nimbus.internal.NimbusParams
 import com.onthecrow.nimbus.internal.TWO_PI
 import com.onthecrow.nimbus.internal.frac
 import com.onthecrow.nimbus.internal.hash11
+import com.onthecrow.nimbus.internal.LayerPhases
 import com.onthecrow.nimbus.internal.resolveLayer
 import com.onthecrow.nimbus.shader.AgslShader
 import kotlin.math.PI
@@ -61,13 +62,15 @@ internal fun ContentDrawScope.cornerRadius(shape: Shape, scale: Float, cache: Co
  * Gathers everything the backends need for this frame, or returns null if the node is too small to
  * draw anything.
  *
- * @param t seconds of animation played so far.
+ * @param t seconds of animation played so far: the effect-wide pulse and shimmer.
+ * @param phases each layer's motions, index-aligned with the layers.
  * @param activation show/hide progress, 0..1.
  */
 internal fun ContentDrawScope.buildSpec(
     params: NimbusParams,
     cache: CornerRadiusCache,
     t: Float,
+    phases: List<LayerPhases>,
     activation: Float,
 ): NimbusDrawSpec? {
     val halfW = size.width / 2f
@@ -85,7 +88,7 @@ internal fun ContentDrawScope.buildSpec(
     return NimbusDrawSpec(
         layers = params.layers,
         uniforms = params.layers.mapIndexed { i, layer ->
-            resolveLayer(layer, i, t, activation, scale, params.countEasing, params.rotationEasing)
+            resolveLayer(layer, i, phases[i], activation, scale, params.countEasing, params.rotationEasing)
         },
         effect = params.effect,
         expo = lerp(0.7f, 6f, params.sharpness.coerceIn(0f, 1f)),
@@ -132,15 +135,15 @@ internal fun ContentDrawScope.drawNimbusShader(shaders: List<AgslShader>, spec: 
             shader.setFloat("iMaxPeakH", u.maxPeakH)
             shader.setFloat("iExpo", spec.expo)
             shader.setFloat("iBias", u.bias)
-            shader.setFloat("iSizeChangeSpeed", u.sizeChangeSpeed)
-            shader.setFloat("iSpawnSpeed", u.spawnSpeed)
+            shader.setFloat("iSizePhase", u.sizePhase)
+            shader.setFloat("iSpawnPhase", u.spawnPhase)
             shader.setFloat("iMaxSpikes", u.maxSpikes)
             shader.setFloat("iIntensity", spec.intensity)
             shader.setFloat("iMotionMode", u.motionMode)
             shader.setFloat("iRotation", u.rotation)
             shader.setFloat("iJitter", u.jitter)
             shader.setFloat("iWobbleAmp", u.wobbleAmp)
-            shader.setFloat("iWobbleSpeed", u.wobbleSpeed)
+            shader.setFloat("iWobblePhase", u.wobblePhase)
             shader.setFloat("iWidthK", u.widthK)
             shader.setFloat("iCollar", spec.collarPx)
             shader.draw(this, expW, expH)
@@ -207,7 +210,7 @@ internal fun ContentDrawScope.drawNimbusCanvas(spec: NimbusDrawSpec) {
         var total = 0f
         for (i in 0 until maxSpikes) {
             val phaseA = TWO_PI * frac(i * 0.6180339f)
-            val raw = (sin(u.spawnSpeed * spec.time + phaseA) + u.bias).coerceIn(0f, 1f)
+            val raw = (sin(u.spawnPhase + phaseA) + u.bias).coerceIn(0f, 1f)
             presence[i] = raw * raw * raw * (raw * (raw * 6f - 15f) + 10f) // smootherstep
             total += presence[i]
         }
@@ -225,11 +228,11 @@ internal fun ContentDrawScope.drawNimbusCanvas(spec: NimbusDrawSpec) {
             val a = presence[i]
             val baseAngle = TWO_PI * (prefix + a * 0.5f) / total
             val jit = (hash11(i + 1.7f) * 2f - 1f) * layer.jitter * spacing
-            val wob = sin(u.wobbleSpeed * spec.time * (0.5f + hash11(i.toFloat())) + hash11(i + 4.1f) * TWO_PI) *
+            val wob = sin(u.wobblePhase * (0.5f + hash11(i.toFloat())) + hash11(i + 4.1f) * TWO_PI) *
                 u.wobbleAmp * spacing
             centers[i] = baseAngle + (1f - u.motionMode) * u.rotation + jit + u.motionMode * wob
             val phaseB = TWO_PI * frac(i * 0.7548777f)
-            val sizeOsc = 0.65f + 0.35f * sin(u.sizeChangeSpeed * spec.time + phaseB)
+            val sizeOsc = 0.65f + 0.35f * sin(u.sizePhase + phaseB)
             heights[i] = u.maxPeakH * sizeOsc * (a * a * (3f - 2f * a)) // smoothstep(presence)
             prefix += a
         }
